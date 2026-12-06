@@ -1,0 +1,780 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: pools
+    description: Verified pool asset representation registration
+  - name: privacy-accounts
+    description: EIP-712 authentication and encrypted EVM-bound STRK20 account access
+  - name: layerzero
+    description: Read-only LayerZero Scan message status
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /robinhood-rpc:
+    post:
+      operationId: proxyRobinhoodRpc
+      tags: [health]
+      summary: Forward an allowlisted read-only Robinhood Chain RPC request through the server-side Alchemy connection
+      description: Transaction-submission and signing RPC methods are not accepted. The Alchemy credential is never returned to clients.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RobinhoodRpcRequest"
+      responses:
+        "200":
+          description: JSON-RPC response from Robinhood Chain
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RobinhoodRpcResponse"
+        "400":
+          description: Invalid or unsupported RPC request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Request origin is not trusted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: RPC request limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Robinhood Alchemy RPC is not configured or is not serving chain 4663
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /starknet-rpc:
+    post:
+      operationId: proxyStarknetReadRpc
+      tags: [health]
+      summary: Forward an allowlisted read-only Starknet Mainnet RPC request
+      description: Requires a configured Starknet Mainnet RPC. Transaction submission methods are not accepted.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/StarknetRpcRequest"
+      responses:
+        "200":
+          description: JSON-RPC response from Starknet Mainnet
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/StarknetRpcResponse"
+        "400":
+          description: Invalid or unsupported RPC request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Request origin is not trusted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Starknet Mainnet RPC is not configured or is not serving SN_MAIN
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /layerzero/messages/tx/{txHash}:
+    parameters:
+      - name: txHash
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{64}$"
+    get:
+      operationId: getLayerZeroMessageStatus
+      tags: [layerzero]
+      summary: Read LayerZero Scan delivery states for a Robinhood transaction
+      description: Returns indexed LayerZero source, DVN verification, commit, and destination execution states. It does not prove Starknet application settlement or STRK20 private-note credit.
+      responses:
+        "200":
+          description: Current indexed LayerZero messages, or an empty array if none has been indexed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/LayerZeroScanMessages"
+        "400":
+          description: Invalid transaction hash
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: LayerZero Scan lookup limit exceeded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "502":
+          description: LayerZero Scan is unavailable or returned an invalid response
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /pools/{poolId}/asset-registrations:
+    parameters:
+      - name: poolId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{64}$"
+    get:
+      operationId: getPoolAssetRegistrations
+      tags: [pools]
+      summary: Read verified representation registration state for a pool
+      responses:
+        "200":
+          description: Current onchain registration state for the pool's source assets
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PoolAssetRegistrations"
+        "400":
+          description: Invalid pool identifier
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Pool is not registered on Robinhood Chain
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+    post:
+      operationId: registerPoolAssets
+      tags: [pools]
+      summary: Verify a confirmed pool creation and start idempotent asset registration
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PoolAssetRegistrationInput"
+      responses:
+        "200":
+          description: Registration progress verified from source and destination chain state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PoolAssetRegistrations"
+        "400":
+          description: Invalid request or unconfirmed pool creation transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: Pool is not registered on Robinhood Chain
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /privacy-accounts/challenges:
+    post:
+      operationId: createPrivacyAccountChallenge
+      tags: [privacy-accounts]
+      summary: Create a one-time EIP-712 authentication challenge
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrivacyAccountChallengeInput"
+      responses:
+        "201":
+          description: EIP-712 challenge to sign offchain; this does not submit an EVM transaction
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrivacyAccountChallenge"
+        "400":
+          description: Invalid Robinhood wallet address
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Origin is not allowed to request account authorization
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "429":
+          description: Too many authorization challenges
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /privacy-accounts/authorize:
+    post:
+      operationId: authorizePrivacyAccount
+      tags: [privacy-accounts]
+      summary: Authenticate an EVM wallet and create or reuse its persistent encrypted Starknet identity
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PrivacyAccountAuthorizationInput"
+      responses:
+        "200":
+          description: Public account status only; the session is issued as an HttpOnly cookie and private keys are never returned
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrivacyAccountAuthorization"
+          headers:
+            Set-Cookie:
+              description: Short-lived HttpOnly session cookie bound to the authenticated EVM wallet
+              schema:
+                type: string
+        "400":
+          description: Invalid authorization request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: Origin is not allowed to authorize account recovery
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Signature is invalid or the challenge expired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Server-side key-encryption or verified Starknet account configuration is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /privacy-accounts/me:
+    get:
+      operationId: getPrivacyAccountSession
+      tags: [privacy-accounts]
+      summary: Read the public account status for the current short-lived session
+      responses:
+        "200":
+          description: Public account metadata only
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PrivacyAccountAuthorization"
+        "401":
+          description: Session is missing or expired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /privacy-accounts/settlements/{operationId}:
+    parameters:
+      - name: operationId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{64}$"
+    get:
+      operationId: getStrk20CreditSettlement
+      tags: [privacy-accounts]
+      summary: Read the authenticated wallet's exact pending NullToken settlement
+      description: The Starknet recipient must match the Robinhood router mapping for the authenticated EVM wallet.
+      responses:
+        "200":
+          description: Verified settlement fields and current private-credit state
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Strk20Settlement"
+        "401":
+          description: Session is missing or expired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: The wallet is not mapped to this Starknet recipient
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "404":
+          description: No pending or completed settlement exists for this operation
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Required Mainnet RPC or contract configuration is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /privacy-accounts/settlements/{operationId}/strk20-credit:
+    parameters:
+      - name: operationId
+        in: path
+        required: true
+        schema:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{64}$"
+    post:
+      operationId: submitStrk20CreditTransaction
+      tags: [privacy-accounts]
+      summary: Queue a user-approved STRK20 Wallet API transaction for verified settlement
+      description: The wallet transaction is only a submission; the server worker verifies its accepted-L1 Deposit event before OApp confirmation.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/Strk20CreditInput"
+      responses:
+        "202":
+          description: Credit transaction queued for finality and event verification
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Strk20CreditJob"
+        "400":
+          description: Invalid transaction hash
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "401":
+          description: Session is missing or expired
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "403":
+          description: The wallet is not mapped to this Starknet recipient
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "409":
+          description: Operation or transaction is already bound to a different credit job
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+        "503":
+          description: Mainnet credit processing is disabled or required configuration is unavailable
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+  /privacy-accounts/logout:
+    post:
+      operationId: revokePrivacyAccountSession
+      tags: [privacy-accounts]
+      summary: Revoke the current privacy-account session
+      responses:
+        "204":
+          description: Session revoked
+        "403":
+          description: Request origin is not allowed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ApiError"
+components:
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    RobinhoodRpcRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        jsonrpc:
+          type: string
+          enum: ["2.0"]
+        id:
+          oneOf:
+            - type: integer
+            - type: string
+        method:
+          type: string
+          enum:
+            - eth_call
+            - eth_chainId
+            - eth_blockNumber
+            - eth_getBalance
+            - eth_getCode
+            - eth_getLogs
+            - eth_getTransactionReceipt
+            - eth_getBlockByNumber
+        params:
+          type: array
+          maxItems: 2
+          items: {}
+      required: [jsonrpc, id, method, params]
+    RobinhoodRpcResponse:
+      type: object
+      properties:
+        jsonrpc:
+          type: string
+          enum: ["2.0"]
+        id:
+          oneOf:
+            - type: integer
+            - type: string
+            - type: "null"
+        result: {}
+        error:
+          type: object
+          properties:
+            code:
+              type: integer
+            message:
+              type: string
+          required: [code, message]
+      required: [jsonrpc, id]
+    StarknetRpcRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        jsonrpc:
+          type: string
+          enum: ["2.0"]
+        id:
+          oneOf:
+            - type: integer
+            - type: string
+        method:
+          type: string
+          enum:
+            - starknet_chainId
+            - starknet_blockNumber
+            - starknet_getBlockWithTxHashes
+            - starknet_getBlockWithTxs
+            - starknet_getBlockWithReceipts
+            - starknet_getNonce
+            - starknet_call
+            - starknet_getClass
+            - starknet_getClassHashAt
+            - starknet_getEvents
+            - starknet_getTransactionReceipt
+            - starknet_getTransactionByHash
+            - starknet_getStorageAt
+            - starknet_estimateFee
+            - starknet_simulateTransactions
+        params:
+          type: array
+          maxItems: 4
+          items: {}
+      required: [jsonrpc, id, method, params]
+    StarknetRpcResponse:
+      type: object
+      properties:
+        jsonrpc:
+          type: string
+          enum: ["2.0"]
+        id:
+          oneOf:
+            - type: integer
+            - type: string
+        result: {}
+        error: {}
+      required: [jsonrpc, id]
+      additionalProperties: true
+    Strk20Settlement:
+      type: object
+      properties:
+        operationId:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{64}$"
+        evmAddress:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{40}$"
+        status:
+          type: string
+          enum: [pending_strk20_credit, confirmation_submitted, completed]
+        recipient:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{1,64}$"
+        representation:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{1,64}$"
+        amount:
+          type: string
+          pattern: "^[0-9]+$"
+        walletTransactionHash:
+          type: ["string", "null"]
+        confirmationTransactionHash:
+          type: ["string", "null"]
+        creditJobStatus:
+          type: ["string", "null"]
+        liveTransactionsEnabled:
+          type: boolean
+      required:
+        - operationId
+        - evmAddress
+        - status
+        - recipient
+        - representation
+        - amount
+        - walletTransactionHash
+        - confirmationTransactionHash
+        - creditJobStatus
+        - liveTransactionsEnabled
+    Strk20CreditInput:
+      type: object
+      additionalProperties: false
+      properties:
+        evmAddress:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{40}$"
+        transactionHash:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{1,64}$"
+      required: [evmAddress, transactionHash]
+    Strk20CreditJob:
+      type: object
+      properties:
+        operationId:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{64}$"
+        status:
+          type: string
+          enum: [queued, awaiting_finality, confirmation_submitted, completed, rejected, retrying, processing, recovery_required]
+        walletTransactionHash:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{1,64}$"
+        confirmationTransactionHash:
+          type: ["string", "null"]
+      required:
+        - operationId
+        - status
+        - walletTransactionHash
+        - confirmationTransactionHash
+    ApiError:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+        - error
+    LayerZeroScanMessage:
+      type: object
+      properties:
+        guid:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{64}$"
+        statusName:
+          type: string
+        statusMessage:
+          type: string
+        sourceStatus:
+          type: string
+        verificationStatus:
+          type: string
+        commitStatus:
+          type: string
+        destinationStatus:
+          type: string
+        sourceEndpointId:
+          type: integer
+          minimum: 0
+        destinationEndpointId:
+          type: integer
+          minimum: 0
+        sourceTransactionHash:
+          type: ["string", "null"]
+        destinationTransactionHash:
+          type: ["string", "null"]
+      required:
+        - guid
+        - statusName
+        - statusMessage
+        - sourceStatus
+        - verificationStatus
+        - commitStatus
+        - destinationStatus
+        - sourceEndpointId
+        - destinationEndpointId
+        - sourceTransactionHash
+        - destinationTransactionHash
+    LayerZeroScanMessages:
+      type: object
+      properties:
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/LayerZeroScanMessage"
+        checkedAt:
+          type: string
+          format: date-time
+      required: [messages, checkedAt]
+    PoolAssetRegistrationInput:
+      type: object
+      properties:
+        transactionHash:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{64}$"
+        authorizationTimestamp:
+          type: integer
+          minimum: 1
+        signature:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{130}$"
+      required:
+        - transactionHash
+        - authorizationTimestamp
+        - signature
+    PrivacyAccountChallengeInput:
+      type: object
+      properties:
+        evmAddress:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{40}$"
+      required: [evmAddress]
+    PrivacyAccountChallenge:
+      type: object
+      properties:
+        challengeId:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{64}$"
+        typedData:
+          type: string
+        expiresAt:
+          type: integer
+      required: [challengeId, typedData, expiresAt]
+    PrivacyAccountAuthorizationInput:
+      type: object
+      properties:
+        challengeId:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{64}$"
+        evmAddress:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{40}$"
+        signature:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{130}$"
+      required: [challengeId, evmAddress, signature]
+    PrivacyAccountAuthorization:
+      type: object
+      properties:
+        accountStatus:
+          type: string
+          enum: [creating, initializing, ready, recovery_required]
+        starknetAddress:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{1,64}$"
+        deploymentStatus:
+          type: string
+          enum: [not_deployed, pending, deployed, failed]
+        viewingKeyStatus:
+          type: string
+          enum: [unregistered, registered, failed]
+      required: [accountStatus, starknetAddress, deploymentStatus, viewingKeyStatus]
+    PoolAssetRegistration:
+      type: object
+      properties:
+        assetId:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{64}$"
+        sourceChainId:
+          type: integer
+        sourceToken:
+          type: string
+        name:
+          type: string
+        symbol:
+          type: string
+        decimals:
+          type: integer
+        status:
+          type: string
+          enum:
+            - not_started
+            - pending
+            - submitted
+            - confirmed
+            - failed
+            - recovery_required
+            - unavailable
+        representationAddress:
+          type: ["string", "null"]
+        transactionHash:
+          type: ["string", "null"]
+        message:
+          type: string
+      required:
+        - assetId
+        - sourceChainId
+        - sourceToken
+        - name
+        - symbol
+        - decimals
+        - status
+        - representationAddress
+        - transactionHash
+        - message
+    PoolAssetRegistrations:
+      type: object
+      properties:
+        poolId:
+          type: string
+          pattern: "^0x[0-9a-fA-F]{64}$"
+        crossChainReady:
+          type: boolean
+        assets:
+          type: array
+          items:
+            $ref: "#/components/schemas/PoolAssetRegistration"
+      required:
+        - poolId
+        - crossChainReady
+        - assets
