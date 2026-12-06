@@ -1,0 +1,14 @@
+{
+  "name": "nullpools-api-client-contracts",
+  "version": "0.1.0",
+  "private": true,
+  "packageManager": "pnpm@10.26.1",
+  "scripts": {
+    "generate": "orval --config ./orval.config.ts",
+    "typecheck": "tsc --build packages/api-client-react/tsconfig.json packages/api-zod/tsconfig.json"
+  },
+  "devDependencies": {
+    "orval": "^8.44.0",
+    "typescript": "~5.9.3"
+  }
+}
