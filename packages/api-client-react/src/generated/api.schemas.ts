@@ -299,3 +299,4 @@ export interface PoolAssetRegistrations {
   crossChainReady: boolean;
   assets: PoolAssetRegistration[];
 }
+

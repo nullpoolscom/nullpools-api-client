@@ -305,3 +305,5 @@ export const SubmitStrk20CreditTransactionResponse = zod.object({
  * @summary Revoke the current privacy-account session
  */
 export const RevokePrivacyAccountSessionResponse = zod.void()
+
+
