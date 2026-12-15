@@ -18,8 +18,8 @@ export const HealthCheckResponse = zod.object({
 
 
 /**
- * Transaction-submission and signing RPC methods are not accepted. The Alchemy credential is never returned to clients.
- * @summary Forward an allowlisted read-only Robinhood Chain RPC request through the server-side Alchemy connection
+ * Transaction-submission and signing RPC methods are not accepted. Only a public RPC endpoint is used.
+ * @summary Forward an allowlisted read-only Robinhood Chain RPC request through the server-side public RPC connection
  */
 export const proxyRobinhoodRpcBodyParamsMax = 2;
 
@@ -99,6 +99,107 @@ export const GetLayerZeroMessageStatusResponse = zod.object({
   "destinationTransactionHash": zod.string().nullable()
 })),
   "checkedAt": zod.coerce.date()
+})
+
+
+/**
+ * @summary Quote a KyberSwap route on Robinhood Chain
+ */
+export const getKyberQuoteBodySellTokenRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const getKyberQuoteBodyBuyTokenRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const getKyberQuoteBodySellAmountRegExp = new RegExp('^[1-9][0-9]*$');
+export const getKyberQuoteBodyTakerRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const getKyberQuoteBodySlippageBpsMin = 1;
+export const getKyberQuoteBodySlippageBpsMax = 5000;
+
+
+
+export const GetKyberQuoteBody = zod.object({
+  "sellToken": zod.string().regex(getKyberQuoteBodySellTokenRegExp),
+  "buyToken": zod.string().regex(getKyberQuoteBodyBuyTokenRegExp),
+  "sellAmount": zod.string().regex(getKyberQuoteBodySellAmountRegExp),
+  "taker": zod.string().regex(getKyberQuoteBodyTakerRegExp),
+  "slippageBps": zod.number().int().min(getKyberQuoteBodySlippageBpsMin).max(getKyberQuoteBodySlippageBpsMax)
+})
+
+export const GetKyberQuoteResponse = zod.object({
+  "chainId": zod.number().int(),
+  "sellToken": zod.string(),
+  "buyToken": zod.string(),
+  "sellAmount": zod.string(),
+  "buyAmount": zod.string(),
+  "allowanceTarget": zod.string().nullable(),
+  "transaction": zod.object({
+  "to": zod.string(),
+  "data": zod.string(),
+  "value": zod.string(),
+  "gas": zod.string().nullable()
+})
+})
+
+
+/**
+ * @summary Quote a 0x (Matcha) route on Robinhood Chain
+ */
+export const getZeroXQuoteBodySellTokenRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const getZeroXQuoteBodyBuyTokenRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const getZeroXQuoteBodySellAmountRegExp = new RegExp('^[1-9][0-9]*$');
+export const getZeroXQuoteBodyTakerRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');
+export const getZeroXQuoteBodySlippageBpsMin = 1;
+export const getZeroXQuoteBodySlippageBpsMax = 5000;
+
+
+
+export const GetZeroXQuoteBody = zod.object({
+  "sellToken": zod.string().regex(getZeroXQuoteBodySellTokenRegExp),
+  "buyToken": zod.string().regex(getZeroXQuoteBodyBuyTokenRegExp),
+  "sellAmount": zod.string().regex(getZeroXQuoteBodySellAmountRegExp),
+  "taker": zod.string().regex(getZeroXQuoteBodyTakerRegExp),
+  "slippageBps": zod.number().int().min(getZeroXQuoteBodySlippageBpsMin).max(getZeroXQuoteBodySlippageBpsMax)
+})
+
+export const GetZeroXQuoteResponse = zod.object({
+  "chainId": zod.number().int(),
+  "sellToken": zod.string(),
+  "buyToken": zod.string(),
+  "sellAmount": zod.string(),
+  "buyAmount": zod.string(),
+  "allowanceTarget": zod.string().nullable(),
+  "transaction": zod.object({
+  "to": zod.string(),
+  "data": zod.string(),
+  "value": zod.string(),
+  "gas": zod.string().nullable()
+})
+})
+
+
+/**
+ * @summary Quote a Solana swap (Raydium; Meteora and Orca return 503 until implemented)
+ */
+export const getSolanaQuoteBodyAmountRegExp = new RegExp('^[1-9][0-9]*$');
+export const getSolanaQuoteBodySlippageBpsMin = 1;
+export const getSolanaQuoteBodySlippageBpsMax = 5000;
+
+
+
+export const GetSolanaQuoteBody = zod.object({
+  "inputMint": zod.string(),
+  "outputMint": zod.string(),
+  "amount": zod.string().regex(getSolanaQuoteBodyAmountRegExp),
+  "slippageBps": zod.number().int().min(getSolanaQuoteBodySlippageBpsMin).max(getSolanaQuoteBodySlippageBpsMax),
+  "venue": zod.enum(['raydium', 'meteora', 'orca']).optional()
+})
+
+export const GetSolanaQuoteResponse = zod.object({
+  "venue": zod.enum(['raydium', 'meteora', 'orca']),
+  "inputMint": zod.string(),
+  "outputMint": zod.string(),
+  "inputAmount": zod.string(),
+  "outputAmount": zod.string(),
+  "minimumOutputAmount": zod.string(),
+  "priceImpactPct": zod.number().nullable(),
+  "slippageBps": zod.number().int()
 })
 
 

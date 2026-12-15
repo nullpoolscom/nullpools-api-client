@@ -36,11 +36,15 @@ import type {
   PrivacyAccountChallengeInput,
   RobinhoodRpcRequest,
   RobinhoodRpcResponse,
+  SolanaQuote,
+  SolanaQuoteRequest,
   StarknetRpcRequest,
   StarknetRpcResponse,
   Strk20CreditInput,
   Strk20CreditJob,
-  Strk20Settlement
+  Strk20Settlement,
+  SwapQuote,
+  SwapQuoteRequest
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -209,8 +213,8 @@ export const getProxyRobinhoodRpcUrl = () => {
 }
 
 /**
- * Transaction-submission and signing RPC methods are not accepted. The Alchemy credential is never returned to clients.
- * @summary Forward an allowlisted read-only Robinhood Chain RPC request through the server-side Alchemy connection
+ * Transaction-submission and signing RPC methods are not accepted. Only a public RPC endpoint is used.
+ * @summary Forward an allowlisted read-only Robinhood Chain RPC request through the server-side public RPC connection
  */
 export const proxyRobinhoodRpc = async (robinhoodRpcRequest: RobinhoodRpcRequest, options?: Parameters<typeof customFetch>[1]): Promise<RobinhoodRpcResponse> => {
 
@@ -262,8 +266,8 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ProxyRobinhoodRpcMutationVariables = {data: BodyType<RobinhoodRpcRequest>}
 
     /**
- * Transaction-submission and signing RPC methods are not accepted. The Alchemy credential is never returned to clients.
- * @summary Forward an allowlisted read-only Robinhood Chain RPC request through the server-side Alchemy connection
+ * Transaction-submission and signing RPC methods are not accepted. Only a public RPC endpoint is used.
+ * @summary Forward an allowlisted read-only Robinhood Chain RPC request through the server-side public RPC connection
  */
 export const useProxyRobinhoodRpc = <TError = ErrorType<ApiError>,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof proxyRobinhoodRpc>>, TError,ProxyRobinhoodRpcMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
@@ -465,6 +469,222 @@ export function useGetLayerZeroMessageStatus<TData = Awaited<ReturnType<typeof g
 
 
 
+
+export const getGetKyberQuoteUrl = () => {
+
+
+
+
+  return `/api/kyber/quote`
+}
+
+/**
+ * @summary Quote a KyberSwap route on Robinhood Chain
+ */
+export const getKyberQuote = async (swapQuoteRequest: SwapQuoteRequest, options?: Parameters<typeof customFetch>[1]): Promise<SwapQuote> => {
+
+  return customFetch<SwapQuote>(getGetKyberQuoteUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(swapQuoteRequest)
+  }
+);}
+
+
+
+
+
+export const getGetKyberQuoteMutationKey = () => ['getKyberQuote'] as const;
+
+export const getGetKyberQuoteMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getKyberQuote>>, TError,GetKyberQuoteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof getKyberQuote>>, TError,GetKyberQuoteMutationVariables, TContext> => {
+
+const mutationKey = getGetKyberQuoteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getKyberQuote>>, GetKyberQuoteMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  getKyberQuote(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GetKyberQuoteMutationResult = NonNullable<Awaited<ReturnType<typeof getKyberQuote>>>
+    export type GetKyberQuoteMutationBody = BodyType<SwapQuoteRequest>
+    export type GetKyberQuoteMutationError = ErrorType<ApiError>
+    export type GetKyberQuoteMutationVariables = {data: BodyType<SwapQuoteRequest>}
+
+    /** @summary Quote a KyberSwap route on Robinhood Chain */
+export const useGetKyberQuote = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getKyberQuote>>, TError,GetKyberQuoteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof getKyberQuote>>,
+        TError,
+        GetKyberQuoteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGetKyberQuoteMutationOptions(options), queryClient);
+    }
+
+export const getGetZeroXQuoteUrl = () => {
+
+
+
+
+  return `/api/zero-x/quote`
+}
+
+/**
+ * @summary Quote a 0x (Matcha) route on Robinhood Chain
+ */
+export const getZeroXQuote = async (swapQuoteRequest: SwapQuoteRequest, options?: Parameters<typeof customFetch>[1]): Promise<SwapQuote> => {
+
+  return customFetch<SwapQuote>(getGetZeroXQuoteUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(swapQuoteRequest)
+  }
+);}
+
+
+
+
+
+export const getGetZeroXQuoteMutationKey = () => ['getZeroXQuote'] as const;
+
+export const getGetZeroXQuoteMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getZeroXQuote>>, TError,GetZeroXQuoteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof getZeroXQuote>>, TError,GetZeroXQuoteMutationVariables, TContext> => {
+
+const mutationKey = getGetZeroXQuoteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getZeroXQuote>>, GetZeroXQuoteMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  getZeroXQuote(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GetZeroXQuoteMutationResult = NonNullable<Awaited<ReturnType<typeof getZeroXQuote>>>
+    export type GetZeroXQuoteMutationBody = BodyType<SwapQuoteRequest>
+    export type GetZeroXQuoteMutationError = ErrorType<ApiError>
+    export type GetZeroXQuoteMutationVariables = {data: BodyType<SwapQuoteRequest>}
+
+    /** @summary Quote a 0x (Matcha) route on Robinhood Chain */
+export const useGetZeroXQuote = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getZeroXQuote>>, TError,GetZeroXQuoteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof getZeroXQuote>>,
+        TError,
+        GetZeroXQuoteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGetZeroXQuoteMutationOptions(options), queryClient);
+    }
+
+export const getGetSolanaQuoteUrl = () => {
+
+
+
+
+  return `/api/solana/quote`
+}
+
+/**
+ * @summary Quote a Solana swap (Raydium; Meteora and Orca return 503 until implemented)
+ */
+export const getSolanaQuote = async (solanaQuoteRequest: SolanaQuoteRequest, options?: Parameters<typeof customFetch>[1]): Promise<SolanaQuote> => {
+
+  return customFetch<SolanaQuote>(getGetSolanaQuoteUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(solanaQuoteRequest)
+  }
+);}
+
+
+
+
+
+export const getGetSolanaQuoteMutationKey = () => ['getSolanaQuote'] as const;
+
+export const getGetSolanaQuoteMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getSolanaQuote>>, TError,GetSolanaQuoteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof getSolanaQuote>>, TError,GetSolanaQuoteMutationVariables, TContext> => {
+
+const mutationKey = getGetSolanaQuoteMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getSolanaQuote>>, GetSolanaQuoteMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  getSolanaQuote(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GetSolanaQuoteMutationResult = NonNullable<Awaited<ReturnType<typeof getSolanaQuote>>>
+    export type GetSolanaQuoteMutationBody = BodyType<SolanaQuoteRequest>
+    export type GetSolanaQuoteMutationError = ErrorType<ApiError>
+    export type GetSolanaQuoteMutationVariables = {data: BodyType<SolanaQuoteRequest>}
+
+    /** @summary Quote a Solana swap (Raydium; Meteora and Orca return 503 until implemented) */
+export const useGetSolanaQuote = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getSolanaQuote>>, TError,GetSolanaQuoteMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof getSolanaQuote>>,
+        TError,
+        GetSolanaQuoteMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGetSolanaQuoteMutationOptions(options), queryClient);
+    }
 
 export const getGetPoolAssetRegistrationsUrl = (poolId: string,) => {
 

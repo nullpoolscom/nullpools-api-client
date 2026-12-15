@@ -169,6 +169,84 @@ export interface Strk20CreditJob {
   confirmationTransactionHash: string | null;
 }
 
+export interface SwapQuoteRequest {
+  /** @pattern ^0x[0-9a-fA-F]{40}$ */
+  sellToken: string;
+  /** @pattern ^0x[0-9a-fA-F]{40}$ */
+  buyToken: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  sellAmount: string;
+  /** @pattern ^0x[0-9a-fA-F]{40}$ */
+  taker: string;
+  /**
+     * @minimum 1
+     * @maximum 5000
+     */
+  slippageBps: number;
+}
+
+export type SwapQuoteTransaction = {
+  to: string;
+  data: string;
+  value: string;
+  /** @nullable */
+  gas: string | null;
+};
+
+export interface SwapQuote {
+  chainId: number;
+  sellToken: string;
+  buyToken: string;
+  sellAmount: string;
+  buyAmount: string;
+  /** @nullable */
+  allowanceTarget: string | null;
+  transaction: SwapQuoteTransaction;
+}
+
+export type SolanaQuoteRequestVenue = typeof SolanaQuoteRequestVenue[keyof typeof SolanaQuoteRequestVenue];
+
+
+export const SolanaQuoteRequestVenue = {
+  raydium: 'raydium',
+  meteora: 'meteora',
+  orca: 'orca',
+} as const;
+
+export interface SolanaQuoteRequest {
+  inputMint: string;
+  outputMint: string;
+  /** @pattern ^[1-9][0-9]*$ */
+  amount: string;
+  /**
+     * @minimum 1
+     * @maximum 5000
+     */
+  slippageBps: number;
+  venue?: SolanaQuoteRequestVenue;
+}
+
+export type SolanaQuoteVenue = typeof SolanaQuoteVenue[keyof typeof SolanaQuoteVenue];
+
+
+export const SolanaQuoteVenue = {
+  raydium: 'raydium',
+  meteora: 'meteora',
+  orca: 'orca',
+} as const;
+
+export interface SolanaQuote {
+  venue: SolanaQuoteVenue;
+  inputMint: string;
+  outputMint: string;
+  inputAmount: string;
+  outputAmount: string;
+  minimumOutputAmount: string;
+  /** @nullable */
+  priceImpactPct: number | null;
+  slippageBps: number;
+}
+
 export interface ApiError {
   error: string;
 }
