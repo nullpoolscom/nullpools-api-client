@@ -1147,3 +1147,4 @@ export const useRevokePrivacyAccountSession = <TError = ErrorType<ApiError>,
       > => {
       return useMutation(getRevokePrivacyAccountSessionMutationOptions(options), queryClient);
     }
+
