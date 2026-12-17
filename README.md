@@ -1,6 +1,8 @@
 # Nullpools API Client Contracts
 
-Typed interfaces for applications integrating with Nullpools services. The OpenAPI specification is the source for the generated React Query client and runtime validation schemas.
+Typed interfaces for the parts of the Nullpools API that are described by an OpenAPI specification: health, the read-only RPC proxies (Robinhood Chain and Starknet) and swap quotes (KyberSwap and 0x). The specification is the source for the generated React Query client and runtime validation schemas.
+
+The signed-order feed, market index, relayer list and private-route proxy are served by the API but are not in this contract yet.
 
 ## Packages
 
@@ -19,4 +21,4 @@ pnpm generate
 pnpm typecheck
 ```
 
-Generated methods describe the service interface; endpoint, network, and asset availability remains dependent on the corresponding deployed integration.
+Generated methods describe the service interface; availability of a chain or asset depends on the deployed integration.
