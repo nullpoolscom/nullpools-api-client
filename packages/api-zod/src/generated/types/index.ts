@@ -8,8 +8,6 @@
 
 export * from './apiError';
 export * from './healthStatus';
-export * from './layerZeroScanMessage';
-export * from './layerZeroScanMessages';
 export * from './poolAssetRegistration';
 export * from './poolAssetRegistrationInput';
 export * from './poolAssetRegistrations';

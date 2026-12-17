@@ -67,42 +67,6 @@ export const ProxyStarknetReadRpcResponse = zod.object({
 
 
 /**
- * Returns indexed LayerZero source, DVN verification, commit, and destination execution states. It does not prove Starknet application settlement or STRK20 private-note credit.
- * @summary Read LayerZero Scan delivery states for a Robinhood transaction
- */
-export const getLayerZeroMessageStatusPathTxHashRegExp = new RegExp('^0x[0-9a-fA-F]{64}$');
-
-
-export const GetLayerZeroMessageStatusParams = zod.object({
-  "txHash": zod.coerce.string().regex(getLayerZeroMessageStatusPathTxHashRegExp)
-})
-
-export const getLayerZeroMessageStatusResponseMessagesItemGuidRegExp = new RegExp('^0x[0-9a-fA-F]{64}$');
-export const getLayerZeroMessageStatusResponseMessagesItemSourceEndpointIdMin = 0;
-
-export const getLayerZeroMessageStatusResponseMessagesItemDestinationEndpointIdMin = 0;
-
-
-
-export const GetLayerZeroMessageStatusResponse = zod.object({
-  "messages": zod.array(zod.object({
-  "guid": zod.string().regex(getLayerZeroMessageStatusResponseMessagesItemGuidRegExp),
-  "statusName": zod.string(),
-  "statusMessage": zod.string(),
-  "sourceStatus": zod.string(),
-  "verificationStatus": zod.string(),
-  "commitStatus": zod.string(),
-  "destinationStatus": zod.string(),
-  "sourceEndpointId": zod.number().int().min(getLayerZeroMessageStatusResponseMessagesItemSourceEndpointIdMin),
-  "destinationEndpointId": zod.number().int().min(getLayerZeroMessageStatusResponseMessagesItemDestinationEndpointIdMin),
-  "sourceTransactionHash": zod.string().nullable(),
-  "destinationTransactionHash": zod.string().nullable()
-})),
-  "checkedAt": zod.coerce.date()
-})
-
-
-/**
  * @summary Quote a KyberSwap route on Robinhood Chain
  */
 export const getKyberQuoteBodySellTokenRegExp = new RegExp('^0x[0-9a-fA-F]{40}$');

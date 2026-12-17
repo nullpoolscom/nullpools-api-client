@@ -14,8 +14,6 @@ tags:
     description: Verified pool asset representation registration
   - name: privacy-accounts
     description: EIP-712 authentication and encrypted EVM-bound STRK20 account access
-  - name: layerzero
-    description: Read-only LayerZero Scan message status
   - name: quotes
     description: Swap route quotes
 paths:
@@ -108,44 +106,6 @@ paths:
                 $ref: "#/components/schemas/ApiError"
         "503":
           description: Starknet Mainnet RPC is not configured or is not serving SN_MAIN
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
-  /layerzero/messages/tx/{txHash}:
-    parameters:
-      - name: txHash
-        in: path
-        required: true
-        schema:
-          type: string
-          pattern: "^0x[0-9a-fA-F]{64}$"
-    get:
-      operationId: getLayerZeroMessageStatus
-      tags: [layerzero]
-      summary: Read LayerZero Scan delivery states for a Robinhood transaction
-      description: Returns indexed LayerZero source, DVN verification, commit, and destination execution states. It does not prove Starknet application settlement or STRK20 private-note credit.
-      responses:
-        "200":
-          description: Current indexed LayerZero messages, or an empty array if none has been indexed
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/LayerZeroScanMessages"
-        "400":
-          description: Invalid transaction hash
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
-        "429":
-          description: LayerZero Scan lookup limit exceeded
-          content:
-            application/json:
-              schema:
-                $ref: "#/components/schemas/ApiError"
-        "502":
-          description: LayerZero Scan is unavailable or returned an invalid response
           content:
             application/json:
               schema:
@@ -840,57 +800,6 @@ components:
           type: string
       required:
         - error
-    LayerZeroScanMessage:
-      type: object
-      properties:
-        guid:
-          type: string
-          pattern: "^0x[0-9a-fA-F]{64}$"
-        statusName:
-          type: string
-        statusMessage:
-          type: string
-        sourceStatus:
-          type: string
-        verificationStatus:
-          type: string
-        commitStatus:
-          type: string
-        destinationStatus:
-          type: string
-        sourceEndpointId:
-          type: integer
-          minimum: 0
-        destinationEndpointId:
-          type: integer
-          minimum: 0
-        sourceTransactionHash:
-          type: ["string", "null"]
-        destinationTransactionHash:
-          type: ["string", "null"]
-      required:
-        - guid
-        - statusName
-        - statusMessage
-        - sourceStatus
-        - verificationStatus
-        - commitStatus
-        - destinationStatus
-        - sourceEndpointId
-        - destinationEndpointId
-        - sourceTransactionHash
-        - destinationTransactionHash
-    LayerZeroScanMessages:
-      type: object
-      properties:
-        messages:
-          type: array
-          items:
-            $ref: "#/components/schemas/LayerZeroScanMessage"
-        checkedAt:
-          type: string
-          format: date-time
-      required: [messages, checkedAt]
     PoolAssetRegistrationInput:
       type: object
       properties:
