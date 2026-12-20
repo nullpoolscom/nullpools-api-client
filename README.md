@@ -8,8 +8,10 @@ The web app publishes a copy of this specification at `https://nullpools.com/ope
 
 ## Packages
 
-- `@nullpools/api-client-react` — generated React Query hooks and configurable fetch helper.
-- `@nullpools/api-zod` — generated Zod schemas for API requests and responses.
+- [`@nullpools/api-client-react`](https://www.npmjs.com/package/@nullpools/api-client-react) — generated React Query hooks and configurable fetch helper.
+- [`@nullpools/api-zod`](https://www.npmjs.com/package/@nullpools/api-zod) — generated Zod schemas for API requests and responses.
+
+Both are published on npm and ship TypeScript source, so consume them with a bundler such as Vite. Their `package.json` files name this repository.
 
 This repository publishes client contracts only. It does not contain the service implementation or operational credentials.
 
@@ -24,12 +26,3 @@ pnpm typecheck
 ```
 
 Generated methods describe the service interface; availability of a chain or asset depends on the deployed integration.
-
-## Packages
-
-| Package | Contents |
-| --- | --- |
-| [`@nullpools/api-zod`](packages/api-zod) | Zod schemas generated from the OpenAPI description |
-| [`@nullpools/api-client-react`](packages/api-client-react) | React Query client generated from the OpenAPI description |
-
-Both packages ship TypeScript source, so consume them with a bundler such as Vite. Their `package.json` files name this repository, and the `publishConfig` is set for public npm releases.
