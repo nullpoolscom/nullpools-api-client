@@ -4,7 +4,7 @@ Typed interfaces for the parts of the Nullpools API that are described by an Ope
 
 The order schemas describe each order as the common fields plus a free-form `order` object, because the fields depend on the order kind. The API validates the exact fields of each kind. The private-route responses are normalised by the API, so the contract describes the normalised shape.
 
-The web app publishes a copy of this specification at `https://nullpools.com/openapi.yaml`. When `openapi/openapi.yaml` changes, copy it to `apps/web/public/openapi.yaml` in `nullpools-web`.
+The web app publishes a copy of this specification at `https://nullpools.com/openapi.yaml`. When `openapi/openapi.yaml` changes, copy it to `apps/web/public/openapi.yaml` in `nullpools-web`. The site links the published file from its page head (`rel="service-desc"`), its footer and the docs introduction.
 
 ## Packages
 
