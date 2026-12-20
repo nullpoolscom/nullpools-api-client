@@ -24,3 +24,12 @@ pnpm typecheck
 ```
 
 Generated methods describe the service interface; availability of a chain or asset depends on the deployed integration.
+
+## Packages
+
+| Package | Contents |
+| --- | --- |
+| [`@nullpools/api-zod`](packages/api-zod) | Zod schemas generated from the OpenAPI description |
+| [`@nullpools/api-client-react`](packages/api-client-react) | React Query client generated from the OpenAPI description |
+
+Both packages ship TypeScript source, so consume them with a bundler such as Vite. Their `package.json` files name this repository, and the `publishConfig` is set for public npm releases.

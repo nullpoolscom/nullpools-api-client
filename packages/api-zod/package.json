@@ -1,11 +1,35 @@
 {
   "name": "@nullpools/api-zod",
   "version": "0.1.0",
+  "description": "Zod schemas for the Nullpools API, generated from its OpenAPI description. Ships TypeScript source; use it with a bundler such as Vite.",
+  "license": "MIT",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/nullpoolscom/nullpools-api-client.git",
+    "directory": "packages/api-zod"
+  },
+  "homepage": "https://nullpools.com",
+  "bugs": {
+    "url": "https://github.com/nullpoolscom/nullpools-api-client/issues"
+  },
+  "keywords": [
+    "zod",
+    "openapi",
+    "nullpools",
+    "post-quantum"
+  ],
+  "files": [
+    "src"
+  ],
+  "types": "./src/index.ts",
   "exports": {
     ".": "./src/index.ts"
   },
   "dependencies": {
     "zod": "^3.25.76"
+  },
+  "publishConfig": {
+    "access": "public"
   }
 }
