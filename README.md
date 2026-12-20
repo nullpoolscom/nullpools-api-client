@@ -4,6 +4,8 @@ Typed interfaces for the parts of the Nullpools API that are described by an Ope
 
 The signed-order feed, market index, relayer list and private-route proxy are served by the API but are not in this contract yet.
 
+The web app publishes a copy of this specification at `https://nullpools.com/openapi.yaml`. When `openapi/openapi.yaml` changes, copy it to `apps/web/public/openapi.yaml` in `nullpools-web`.
+
 ## Packages
 
 - `@nullpools/api-client-react` — generated React Query hooks and configurable fetch helper.
