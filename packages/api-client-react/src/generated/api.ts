@@ -27,12 +27,36 @@ import type {
 import type {
   ApiError,
   HealthStatus,
+  ListMarketsParams,
+  ListOrdersParams,
+  ListRelayersParams,
+  MarketList,
+  OkResult,
+  OrderList,
+  OrderRecord,
+  OrdersMirrorStatus,
+  RelayerHeartbeatRequest,
+  RelayerList,
+  ReportMarketRequest,
+  ReportMarketResult,
+  ReportOrderTxRequest,
   RobinhoodRpcRequest,
   RobinhoodRpcResponse,
   StarknetRpcRequest,
   StarknetRpcResponse,
+  SubmitOrderRequest,
   SwapQuote,
-  SwapQuoteRequest
+  SwapQuoteRequest,
+  SwapRouteConfirmRequest,
+  SwapRouteCurrencies,
+  SwapRouteEstimate,
+  SwapRouteEstimateRequest,
+  SwapRouteExchange,
+  SwapRouteExchangeRequest,
+  SwapRoutePair,
+  SwapRouteRange,
+  SwapRouteState,
+  SwapRouteStatus
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -486,5 +510,1497 @@ export const useGetZeroXQuote = <TError = ErrorType<ApiError>,
         TContext
       > => {
       return useMutation(getGetZeroXQuoteMutationOptions(options), queryClient);
+    }
+
+export const getListOrdersUrl = (params: ListOrdersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/orders?${stringifiedParams}` : `/api/orders`
+}
+
+/**
+ * Orders are public, short-lived and carry no custody. They disappear once their deadline passes. The list is sorted by relayer fee, highest first, then by age.
+ * @summary List open signed orders on a chain
+ */
+export const listOrders = async (params: ListOrdersParams, options?: Parameters<typeof customFetch>[1]): Promise<OrderList> => {
+
+  return customFetch<OrderList>(getListOrdersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListOrdersQueryKey = (params?: ListOrdersParams,) => {
+    return [
+    `/api/orders`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListOrdersQueryOptions = <TData = Awaited<ReturnType<typeof listOrders>>, TError = ErrorType<ApiError>>(params: ListOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrders>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListOrdersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listOrders>>> = ({ signal }) => listOrders(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOrders>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListOrdersQueryResult = NonNullable<Awaited<ReturnType<typeof listOrders>>>
+export type ListOrdersQueryError = ErrorType<ApiError>
+
+
+/**
+ * Orders are public, short-lived and carry no custody. They disappear once their deadline passes. The list is sorted by relayer fee, highest first, then by age.
+ * @summary List open signed orders on a chain
+ */
+export function useListOrders<TData = Awaited<ReturnType<typeof listOrders>>, TError = ErrorType<ApiError>>(
+ params: ListOrdersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrders>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOrders>>,
+          TError,
+          Awaited<ReturnType<typeof listOrders>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Orders are public, short-lived and carry no custody. They disappear once their deadline passes. The list is sorted by relayer fee, highest first, then by age.
+ * @summary List open signed orders on a chain
+ */
+export function useListOrders<TData = Awaited<ReturnType<typeof listOrders>>, TError = ErrorType<ApiError>>(
+ params: ListOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrders>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOrders>>,
+          TError,
+          Awaited<ReturnType<typeof listOrders>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Orders are public, short-lived and carry no custody. They disappear once their deadline passes. The list is sorted by relayer fee, highest first, then by age.
+ * @summary List open signed orders on a chain
+ */
+export function useListOrders<TData = Awaited<ReturnType<typeof listOrders>>, TError = ErrorType<ApiError>>(
+ params: ListOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrders>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Orders are public, short-lived and carry no custody. They disappear once their deadline passes. The list is sorted by relayer fee, highest first, then by age.
+ * @summary List open signed orders on a chain
+ */
+export function useListOrders<TData = Awaited<ReturnType<typeof listOrders>>, TError = ErrorType<ApiError>>(
+ params: ListOrdersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrders>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListOrdersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getSubmitOrderUrl = () => {
+
+
+
+
+  return `/api/orders`
+}
+
+/**
+ * The server checks the amounts, the fee cap (1% of the order), the deadline, the public key and the ML-DSA signature before it accepts the order. Anyone can then execute the order from their own wallet. The vault verifies the signature again on-chain, so the order cannot be redirected or its fee raised.
+ * @summary Post a signed order to the feed
+ */
+export const submitOrder = async (submitOrderRequest: SubmitOrderRequest, options?: Parameters<typeof customFetch>[1]): Promise<OrderRecord> => {
+
+  return customFetch<OrderRecord>(getSubmitOrderUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(submitOrderRequest)
+  }
+);}
+
+
+
+
+
+export const getSubmitOrderMutationKey = () => ['submitOrder'] as const;
+
+export const getSubmitOrderMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitOrder>>, TError,SubmitOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof submitOrder>>, TError,SubmitOrderMutationVariables, TContext> => {
+
+const mutationKey = getSubmitOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof submitOrder>>, SubmitOrderMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  submitOrder(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SubmitOrderMutationResult = NonNullable<Awaited<ReturnType<typeof submitOrder>>>
+    export type SubmitOrderMutationBody = BodyType<SubmitOrderRequest>
+    export type SubmitOrderMutationError = ErrorType<ApiError>
+    export type SubmitOrderMutationVariables = {data: BodyType<SubmitOrderRequest>}
+
+    /**
+ * The server checks the amounts, the fee cap (1% of the order), the deadline, the public key and the ML-DSA signature before it accepts the order. Anyone can then execute the order from their own wallet. The vault verifies the signature again on-chain, so the order cannot be redirected or its fee raised.
+ * @summary Post a signed order to the feed
+ */
+export const useSubmitOrder = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof submitOrder>>, TError,SubmitOrderMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof submitOrder>>,
+        TError,
+        SubmitOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSubmitOrderMutationOptions(options), queryClient);
+    }
+
+export const getGetOrderUrl = (id: string,) => {
+
+
+
+
+  return `/api/orders/${id}`
+}
+
+/**
+ * @summary Read one open order
+ */
+export const getOrder = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<OrderRecord> => {
+
+  return customFetch<OrderRecord>(getGetOrderUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrderQueryKey = (id: string,) => {
+    return [
+    `/api/orders/${id}`
+    ] as const;
+    }
+
+
+export const getGetOrderQueryOptions = <TData = Awaited<ReturnType<typeof getOrder>>, TError = ErrorType<ApiError>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOrderQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrder>>> = ({ signal }) => getOrder(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOrderQueryResult = NonNullable<Awaited<ReturnType<typeof getOrder>>>
+export type GetOrderQueryError = ErrorType<ApiError>
+
+
+/** @summary Read one open order */
+export function useGetOrder<TData = Awaited<ReturnType<typeof getOrder>>, TError = ErrorType<ApiError>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrder>>,
+          TError,
+          Awaited<ReturnType<typeof getOrder>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Read one open order */
+export function useGetOrder<TData = Awaited<ReturnType<typeof getOrder>>, TError = ErrorType<ApiError>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrder>>,
+          TError,
+          Awaited<ReturnType<typeof getOrder>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Read one open order */
+export function useGetOrder<TData = Awaited<ReturnType<typeof getOrder>>, TError = ErrorType<ApiError>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Read one open order */
+export function useGetOrder<TData = Awaited<ReturnType<typeof getOrder>>, TError = ErrorType<ApiError>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrder>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetOrderQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReportOrderTxUrl = (id: string,) => {
+
+
+
+
+  return `/api/orders/${id}/tx`
+}
+
+/**
+ * The hash is an unverified hint from whoever executed the order. Clients must confirm the receipt themselves.
+ * @summary Report the transaction that executed an order
+ */
+export const reportOrderTx = async (id: string,
+    reportOrderTxRequest: ReportOrderTxRequest, options?: Parameters<typeof customFetch>[1]): Promise<OrderRecord> => {
+
+  return customFetch<OrderRecord>(getReportOrderTxUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(reportOrderTxRequest)
+  }
+);}
+
+
+
+
+
+export const getReportOrderTxMutationKey = () => ['reportOrderTx'] as const;
+
+export const getReportOrderTxMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reportOrderTx>>, TError,ReportOrderTxMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reportOrderTx>>, TError,ReportOrderTxMutationVariables, TContext> => {
+
+const mutationKey = getReportOrderTxMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reportOrderTx>>, ReportOrderTxMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  reportOrderTx(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReportOrderTxMutationResult = NonNullable<Awaited<ReturnType<typeof reportOrderTx>>>
+    export type ReportOrderTxMutationBody = BodyType<ReportOrderTxRequest>
+    export type ReportOrderTxMutationError = ErrorType<ApiError>
+    export type ReportOrderTxMutationVariables = {id: string;data: BodyType<ReportOrderTxRequest>}
+
+    /**
+ * The hash is an unverified hint from whoever executed the order. Clients must confirm the receipt themselves.
+ * @summary Report the transaction that executed an order
+ */
+export const useReportOrderTx = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reportOrderTx>>, TError,ReportOrderTxMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reportOrderTx>>,
+        TError,
+        ReportOrderTxMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReportOrderTxMutationOptions(options), queryClient);
+    }
+
+export const getGetOrdersMirrorUrl = () => {
+
+
+
+
+  return `/api/orders-mirror`
+}
+
+/**
+ * @summary Whether posted orders are mirrored to the Starknet ledger
+ */
+export const getOrdersMirror = async ( options?: Parameters<typeof customFetch>[1]): Promise<OrdersMirrorStatus> => {
+
+  return customFetch<OrdersMirrorStatus>(getGetOrdersMirrorUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrdersMirrorQueryKey = () => {
+    return [
+    `/api/orders-mirror`
+    ] as const;
+    }
+
+
+export const getGetOrdersMirrorQueryOptions = <TData = Awaited<ReturnType<typeof getOrdersMirror>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrdersMirror>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOrdersMirrorQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrdersMirror>>> = ({ signal }) => getOrdersMirror({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrdersMirror>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOrdersMirrorQueryResult = NonNullable<Awaited<ReturnType<typeof getOrdersMirror>>>
+export type GetOrdersMirrorQueryError = ErrorType<ApiError>
+
+
+/** @summary Whether posted orders are mirrored to the Starknet ledger */
+export function useGetOrdersMirror<TData = Awaited<ReturnType<typeof getOrdersMirror>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrdersMirror>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrdersMirror>>,
+          TError,
+          Awaited<ReturnType<typeof getOrdersMirror>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whether posted orders are mirrored to the Starknet ledger */
+export function useGetOrdersMirror<TData = Awaited<ReturnType<typeof getOrdersMirror>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrdersMirror>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrdersMirror>>,
+          TError,
+          Awaited<ReturnType<typeof getOrdersMirror>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whether posted orders are mirrored to the Starknet ledger */
+export function useGetOrdersMirror<TData = Awaited<ReturnType<typeof getOrdersMirror>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrdersMirror>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whether posted orders are mirrored to the Starknet ledger */
+export function useGetOrdersMirror<TData = Awaited<ReturnType<typeof getOrdersMirror>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrdersMirror>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetOrdersMirrorQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListMarketsUrl = (params?: ListMarketsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/markets?${stringifiedParams}` : `/api/markets`
+}
+
+/**
+ * Pool sizes are left out on purpose. The list shows which markets exist. Cached for 10 seconds.
+ * @summary List the markets that exist in the vault
+ */
+export const listMarkets = async (params?: ListMarketsParams, options?: Parameters<typeof customFetch>[1]): Promise<MarketList> => {
+
+  return customFetch<MarketList>(getListMarketsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListMarketsQueryKey = (params?: ListMarketsParams,) => {
+    return [
+    `/api/markets`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListMarketsQueryOptions = <TData = Awaited<ReturnType<typeof listMarkets>>, TError = ErrorType<ApiError>>(params?: ListMarketsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMarkets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListMarketsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listMarkets>>> = ({ signal }) => listMarkets(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listMarkets>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListMarketsQueryResult = NonNullable<Awaited<ReturnType<typeof listMarkets>>>
+export type ListMarketsQueryError = ErrorType<ApiError>
+
+
+/**
+ * Pool sizes are left out on purpose. The list shows which markets exist. Cached for 10 seconds.
+ * @summary List the markets that exist in the vault
+ */
+export function useListMarkets<TData = Awaited<ReturnType<typeof listMarkets>>, TError = ErrorType<ApiError>>(
+ params: undefined |  ListMarketsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMarkets>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMarkets>>,
+          TError,
+          Awaited<ReturnType<typeof listMarkets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Pool sizes are left out on purpose. The list shows which markets exist. Cached for 10 seconds.
+ * @summary List the markets that exist in the vault
+ */
+export function useListMarkets<TData = Awaited<ReturnType<typeof listMarkets>>, TError = ErrorType<ApiError>>(
+ params?: ListMarketsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMarkets>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listMarkets>>,
+          TError,
+          Awaited<ReturnType<typeof listMarkets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Pool sizes are left out on purpose. The list shows which markets exist. Cached for 10 seconds.
+ * @summary List the markets that exist in the vault
+ */
+export function useListMarkets<TData = Awaited<ReturnType<typeof listMarkets>>, TError = ErrorType<ApiError>>(
+ params?: ListMarketsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMarkets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Pool sizes are left out on purpose. The list shows which markets exist. Cached for 10 seconds.
+ * @summary List the markets that exist in the vault
+ */
+export function useListMarkets<TData = Awaited<ReturnType<typeof listMarkets>>, TError = ErrorType<ApiError>>(
+ params?: ListMarketsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listMarkets>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListMarketsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getReportMarketTxUrl = () => {
+
+
+
+
+  return `/api/markets/report`
+}
+
+/**
+ * Saves the markets created in the given transaction so they show up in the list without waiting for the indexer. Returns 0 saved if the index is not enabled.
+ * @summary Ask the index to read a market-creation transaction
+ */
+export const reportMarketTx = async (reportMarketRequest: ReportMarketRequest, options?: Parameters<typeof customFetch>[1]): Promise<ReportMarketResult> => {
+
+  return customFetch<ReportMarketResult>(getReportMarketTxUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(reportMarketRequest)
+  }
+);}
+
+
+
+
+
+export const getReportMarketTxMutationKey = () => ['reportMarketTx'] as const;
+
+export const getReportMarketTxMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reportMarketTx>>, TError,ReportMarketTxMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof reportMarketTx>>, TError,ReportMarketTxMutationVariables, TContext> => {
+
+const mutationKey = getReportMarketTxMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof reportMarketTx>>, ReportMarketTxMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  reportMarketTx(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReportMarketTxMutationResult = NonNullable<Awaited<ReturnType<typeof reportMarketTx>>>
+    export type ReportMarketTxMutationBody = BodyType<ReportMarketRequest>
+    export type ReportMarketTxMutationError = ErrorType<ApiError>
+    export type ReportMarketTxMutationVariables = {data: BodyType<ReportMarketRequest>}
+
+    /**
+ * Saves the markets created in the given transaction so they show up in the list without waiting for the indexer. Returns 0 saved if the index is not enabled.
+ * @summary Ask the index to read a market-creation transaction
+ */
+export const useReportMarketTx = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof reportMarketTx>>, TError,ReportMarketTxMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof reportMarketTx>>,
+        TError,
+        ReportMarketTxMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReportMarketTxMutationOptions(options), queryClient);
+    }
+
+export const getListRelayersUrl = (params?: ListRelayersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/relayers?${stringifiedParams}` : `/api/relayers`
+}
+
+/**
+ * A relayer is listed while its last signed heartbeat is less than 60 seconds old. Online does not prove the relayer wallet has gas.
+ * @summary List the relayers that are online right now
+ */
+export const listRelayers = async (params?: ListRelayersParams, options?: Parameters<typeof customFetch>[1]): Promise<RelayerList> => {
+
+  return customFetch<RelayerList>(getListRelayersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListRelayersQueryKey = (params?: ListRelayersParams,) => {
+    return [
+    `/api/relayers`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListRelayersQueryOptions = <TData = Awaited<ReturnType<typeof listRelayers>>, TError = ErrorType<ApiError>>(params?: ListRelayersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRelayers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListRelayersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listRelayers>>> = ({ signal }) => listRelayers(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listRelayers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListRelayersQueryResult = NonNullable<Awaited<ReturnType<typeof listRelayers>>>
+export type ListRelayersQueryError = ErrorType<ApiError>
+
+
+/**
+ * A relayer is listed while its last signed heartbeat is less than 60 seconds old. Online does not prove the relayer wallet has gas.
+ * @summary List the relayers that are online right now
+ */
+export function useListRelayers<TData = Awaited<ReturnType<typeof listRelayers>>, TError = ErrorType<ApiError>>(
+ params: undefined |  ListRelayersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRelayers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRelayers>>,
+          TError,
+          Awaited<ReturnType<typeof listRelayers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A relayer is listed while its last signed heartbeat is less than 60 seconds old. Online does not prove the relayer wallet has gas.
+ * @summary List the relayers that are online right now
+ */
+export function useListRelayers<TData = Awaited<ReturnType<typeof listRelayers>>, TError = ErrorType<ApiError>>(
+ params?: ListRelayersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRelayers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listRelayers>>,
+          TError,
+          Awaited<ReturnType<typeof listRelayers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A relayer is listed while its last signed heartbeat is less than 60 seconds old. Online does not prove the relayer wallet has gas.
+ * @summary List the relayers that are online right now
+ */
+export function useListRelayers<TData = Awaited<ReturnType<typeof listRelayers>>, TError = ErrorType<ApiError>>(
+ params?: ListRelayersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRelayers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * A relayer is listed while its last signed heartbeat is less than 60 seconds old. Online does not prove the relayer wallet has gas.
+ * @summary List the relayers that are online right now
+ */
+export function useListRelayers<TData = Awaited<ReturnType<typeof listRelayers>>, TError = ErrorType<ApiError>>(
+ params?: ListRelayersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listRelayers>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListRelayersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRelayerHeartbeatUrl = () => {
+
+
+
+
+  return `/api/relayers/heartbeat`
+}
+
+/**
+ * The relayer signs a timestamped message with its own key (EIP-191 personal sign). The text is "Nullpools relayer heartbeat", then the lowercase address, the sorted chain ids and the time, one per line as address, chains and time.
+ * @summary Announce that a relayer is online
+ */
+export const relayerHeartbeat = async (relayerHeartbeatRequest: RelayerHeartbeatRequest, options?: Parameters<typeof customFetch>[1]): Promise<OkResult> => {
+
+  return customFetch<OkResult>(getRelayerHeartbeatUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(relayerHeartbeatRequest)
+  }
+);}
+
+
+
+
+
+export const getRelayerHeartbeatMutationKey = () => ['relayerHeartbeat'] as const;
+
+export const getRelayerHeartbeatMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof relayerHeartbeat>>, TError,RelayerHeartbeatMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof relayerHeartbeat>>, TError,RelayerHeartbeatMutationVariables, TContext> => {
+
+const mutationKey = getRelayerHeartbeatMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof relayerHeartbeat>>, RelayerHeartbeatMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  relayerHeartbeat(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RelayerHeartbeatMutationResult = NonNullable<Awaited<ReturnType<typeof relayerHeartbeat>>>
+    export type RelayerHeartbeatMutationBody = BodyType<RelayerHeartbeatRequest>
+    export type RelayerHeartbeatMutationError = ErrorType<ApiError>
+    export type RelayerHeartbeatMutationVariables = {data: BodyType<RelayerHeartbeatRequest>}
+
+    /**
+ * The relayer signs a timestamped message with its own key (EIP-191 personal sign). The text is "Nullpools relayer heartbeat", then the lowercase address, the sorted chain ids and the time, one per line as address, chains and time.
+ * @summary Announce that a relayer is online
+ */
+export const useRelayerHeartbeat = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof relayerHeartbeat>>, TError,RelayerHeartbeatMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof relayerHeartbeat>>,
+        TError,
+        RelayerHeartbeatMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRelayerHeartbeatMutationOptions(options), queryClient);
+    }
+
+export const getGetSwapRouteStatusUrl = () => {
+
+
+
+
+  return `/api/swap-route/status`
+}
+
+/**
+ * @summary Whether the private route is configured on this server
+ */
+export const getSwapRouteStatus = async ( options?: Parameters<typeof customFetch>[1]): Promise<SwapRouteStatus> => {
+
+  return customFetch<SwapRouteStatus>(getGetSwapRouteStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSwapRouteStatusQueryKey = () => {
+    return [
+    `/api/swap-route/status`
+    ] as const;
+    }
+
+
+export const getGetSwapRouteStatusQueryOptions = <TData = Awaited<ReturnType<typeof getSwapRouteStatus>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSwapRouteStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSwapRouteStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSwapRouteStatus>>> = ({ signal }) => getSwapRouteStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSwapRouteStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSwapRouteStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getSwapRouteStatus>>>
+export type GetSwapRouteStatusQueryError = ErrorType<ApiError>
+
+
+/** @summary Whether the private route is configured on this server */
+export function useGetSwapRouteStatus<TData = Awaited<ReturnType<typeof getSwapRouteStatus>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSwapRouteStatus>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSwapRouteStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getSwapRouteStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whether the private route is configured on this server */
+export function useGetSwapRouteStatus<TData = Awaited<ReturnType<typeof getSwapRouteStatus>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSwapRouteStatus>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSwapRouteStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getSwapRouteStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whether the private route is configured on this server */
+export function useGetSwapRouteStatus<TData = Awaited<ReturnType<typeof getSwapRouteStatus>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSwapRouteStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary Whether the private route is configured on this server */
+export function useGetSwapRouteStatus<TData = Awaited<ReturnType<typeof getSwapRouteStatus>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSwapRouteStatus>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSwapRouteStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListSwapRouteCurrenciesUrl = () => {
+
+
+
+
+  return `/api/swap-route/currencies`
+}
+
+/**
+ * Cached on the server for 10 minutes.
+ * @summary Assets the private route can swap
+ */
+export const listSwapRouteCurrencies = async ( options?: Parameters<typeof customFetch>[1]): Promise<SwapRouteCurrencies> => {
+
+  return customFetch<SwapRouteCurrencies>(getListSwapRouteCurrenciesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSwapRouteCurrenciesQueryKey = () => {
+    return [
+    `/api/swap-route/currencies`
+    ] as const;
+    }
+
+
+export const getListSwapRouteCurrenciesQueryOptions = <TData = Awaited<ReturnType<typeof listSwapRouteCurrencies>>, TError = ErrorType<ApiError>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSwapRouteCurrencies>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSwapRouteCurrenciesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSwapRouteCurrencies>>> = ({ signal }) => listSwapRouteCurrencies({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSwapRouteCurrencies>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListSwapRouteCurrenciesQueryResult = NonNullable<Awaited<ReturnType<typeof listSwapRouteCurrencies>>>
+export type ListSwapRouteCurrenciesQueryError = ErrorType<ApiError>
+
+
+/**
+ * Cached on the server for 10 minutes.
+ * @summary Assets the private route can swap
+ */
+export function useListSwapRouteCurrencies<TData = Awaited<ReturnType<typeof listSwapRouteCurrencies>>, TError = ErrorType<ApiError>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSwapRouteCurrencies>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSwapRouteCurrencies>>,
+          TError,
+          Awaited<ReturnType<typeof listSwapRouteCurrencies>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Cached on the server for 10 minutes.
+ * @summary Assets the private route can swap
+ */
+export function useListSwapRouteCurrencies<TData = Awaited<ReturnType<typeof listSwapRouteCurrencies>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSwapRouteCurrencies>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSwapRouteCurrencies>>,
+          TError,
+          Awaited<ReturnType<typeof listSwapRouteCurrencies>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Cached on the server for 10 minutes.
+ * @summary Assets the private route can swap
+ */
+export function useListSwapRouteCurrencies<TData = Awaited<ReturnType<typeof listSwapRouteCurrencies>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSwapRouteCurrencies>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Cached on the server for 10 minutes.
+ * @summary Assets the private route can swap
+ */
+export function useListSwapRouteCurrencies<TData = Awaited<ReturnType<typeof listSwapRouteCurrencies>>, TError = ErrorType<ApiError>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSwapRouteCurrencies>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListSwapRouteCurrenciesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetSwapRouteRangeUrl = () => {
+
+
+
+
+  return `/api/swap-route/range`
+}
+
+/**
+ * @summary Minimum and maximum amount for a pair
+ */
+export const getSwapRouteRange = async (swapRoutePair: SwapRoutePair, options?: Parameters<typeof customFetch>[1]): Promise<SwapRouteRange> => {
+
+  return customFetch<SwapRouteRange>(getGetSwapRouteRangeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(swapRoutePair)
+  }
+);}
+
+
+
+
+
+export const getGetSwapRouteRangeMutationKey = () => ['getSwapRouteRange'] as const;
+
+export const getGetSwapRouteRangeMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getSwapRouteRange>>, TError,GetSwapRouteRangeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof getSwapRouteRange>>, TError,GetSwapRouteRangeMutationVariables, TContext> => {
+
+const mutationKey = getGetSwapRouteRangeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getSwapRouteRange>>, GetSwapRouteRangeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  getSwapRouteRange(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GetSwapRouteRangeMutationResult = NonNullable<Awaited<ReturnType<typeof getSwapRouteRange>>>
+    export type GetSwapRouteRangeMutationBody = BodyType<SwapRoutePair>
+    export type GetSwapRouteRangeMutationError = ErrorType<ApiError>
+    export type GetSwapRouteRangeMutationVariables = {data: BodyType<SwapRoutePair>}
+
+    /** @summary Minimum and maximum amount for a pair */
+export const useGetSwapRouteRange = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getSwapRouteRange>>, TError,GetSwapRouteRangeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof getSwapRouteRange>>,
+        TError,
+        GetSwapRouteRangeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGetSwapRouteRangeMutationOptions(options), queryClient);
+    }
+
+export const getGetSwapRouteEstimateUrl = () => {
+
+
+
+
+  return `/api/swap-route/estimate`
+}
+
+/**
+ * @summary Estimate the amount received for a pair and amount
+ */
+export const getSwapRouteEstimate = async (swapRouteEstimateRequest: SwapRouteEstimateRequest, options?: Parameters<typeof customFetch>[1]): Promise<SwapRouteEstimate> => {
+
+  return customFetch<SwapRouteEstimate>(getGetSwapRouteEstimateUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(swapRouteEstimateRequest)
+  }
+);}
+
+
+
+
+
+export const getGetSwapRouteEstimateMutationKey = () => ['getSwapRouteEstimate'] as const;
+
+export const getGetSwapRouteEstimateMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getSwapRouteEstimate>>, TError,GetSwapRouteEstimateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof getSwapRouteEstimate>>, TError,GetSwapRouteEstimateMutationVariables, TContext> => {
+
+const mutationKey = getGetSwapRouteEstimateMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getSwapRouteEstimate>>, GetSwapRouteEstimateMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  getSwapRouteEstimate(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GetSwapRouteEstimateMutationResult = NonNullable<Awaited<ReturnType<typeof getSwapRouteEstimate>>>
+    export type GetSwapRouteEstimateMutationBody = BodyType<SwapRouteEstimateRequest>
+    export type GetSwapRouteEstimateMutationError = ErrorType<ApiError>
+    export type GetSwapRouteEstimateMutationVariables = {data: BodyType<SwapRouteEstimateRequest>}
+
+    /** @summary Estimate the amount received for a pair and amount */
+export const useGetSwapRouteEstimate = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getSwapRouteEstimate>>, TError,GetSwapRouteEstimateMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof getSwapRouteEstimate>>,
+        TError,
+        GetSwapRouteEstimateMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGetSwapRouteEstimateMutationOptions(options), queryClient);
+    }
+
+export const getCreateSwapRouteExchangeUrl = () => {
+
+
+
+
+  return `/api/swap-route/exchanges`
+}
+
+/**
+ * Payout addresses are one-time wallets. The server forwards no client IP and stores nothing about the request.
+ * @summary Create a private-route exchange
+ */
+export const createSwapRouteExchange = async (swapRouteExchangeRequest: SwapRouteExchangeRequest, options?: Parameters<typeof customFetch>[1]): Promise<SwapRouteExchange> => {
+
+  return customFetch<SwapRouteExchange>(getCreateSwapRouteExchangeUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(swapRouteExchangeRequest)
+  }
+);}
+
+
+
+
+
+export const getCreateSwapRouteExchangeMutationKey = () => ['createSwapRouteExchange'] as const;
+
+export const getCreateSwapRouteExchangeMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSwapRouteExchange>>, TError,CreateSwapRouteExchangeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSwapRouteExchange>>, TError,CreateSwapRouteExchangeMutationVariables, TContext> => {
+
+const mutationKey = getCreateSwapRouteExchangeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSwapRouteExchange>>, CreateSwapRouteExchangeMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSwapRouteExchange(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSwapRouteExchangeMutationResult = NonNullable<Awaited<ReturnType<typeof createSwapRouteExchange>>>
+    export type CreateSwapRouteExchangeMutationBody = BodyType<SwapRouteExchangeRequest>
+    export type CreateSwapRouteExchangeMutationError = ErrorType<ApiError>
+    export type CreateSwapRouteExchangeMutationVariables = {data: BodyType<SwapRouteExchangeRequest>}
+
+    /**
+ * Payout addresses are one-time wallets. The server forwards no client IP and stores nothing about the request.
+ * @summary Create a private-route exchange
+ */
+export const useCreateSwapRouteExchange = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSwapRouteExchange>>, TError,CreateSwapRouteExchangeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createSwapRouteExchange>>,
+        TError,
+        CreateSwapRouteExchangeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateSwapRouteExchangeMutationOptions(options), queryClient);
+    }
+
+export const getGetSwapRouteExchangeUrl = (id: string,) => {
+
+
+
+
+  return `/api/swap-route/exchanges/${id}`
+}
+
+/**
+ * Never cached.
+ * @summary Read the state of a private-route exchange
+ */
+export const getSwapRouteExchange = async (id: string, options?: Parameters<typeof customFetch>[1]): Promise<SwapRouteState> => {
+
+  return customFetch<SwapRouteState>(getGetSwapRouteExchangeUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSwapRouteExchangeQueryKey = (id: string,) => {
+    return [
+    `/api/swap-route/exchanges/${id}`
+    ] as const;
+    }
+
+
+export const getGetSwapRouteExchangeQueryOptions = <TData = Awaited<ReturnType<typeof getSwapRouteExchange>>, TError = ErrorType<ApiError>>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSwapRouteExchange>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSwapRouteExchangeQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSwapRouteExchange>>> = ({ signal }) => getSwapRouteExchange(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSwapRouteExchange>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSwapRouteExchangeQueryResult = NonNullable<Awaited<ReturnType<typeof getSwapRouteExchange>>>
+export type GetSwapRouteExchangeQueryError = ErrorType<ApiError>
+
+
+/**
+ * Never cached.
+ * @summary Read the state of a private-route exchange
+ */
+export function useGetSwapRouteExchange<TData = Awaited<ReturnType<typeof getSwapRouteExchange>>, TError = ErrorType<ApiError>>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSwapRouteExchange>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSwapRouteExchange>>,
+          TError,
+          Awaited<ReturnType<typeof getSwapRouteExchange>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Never cached.
+ * @summary Read the state of a private-route exchange
+ */
+export function useGetSwapRouteExchange<TData = Awaited<ReturnType<typeof getSwapRouteExchange>>, TError = ErrorType<ApiError>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSwapRouteExchange>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSwapRouteExchange>>,
+          TError,
+          Awaited<ReturnType<typeof getSwapRouteExchange>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Never cached.
+ * @summary Read the state of a private-route exchange
+ */
+export function useGetSwapRouteExchange<TData = Awaited<ReturnType<typeof getSwapRouteExchange>>, TError = ErrorType<ApiError>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSwapRouteExchange>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Never cached.
+ * @summary Read the state of a private-route exchange
+ */
+export function useGetSwapRouteExchange<TData = Awaited<ReturnType<typeof getSwapRouteExchange>>, TError = ErrorType<ApiError>>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSwapRouteExchange>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSwapRouteExchangeQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getConfirmSwapRouteExchangeUrl = (id: string,) => {
+
+
+
+
+  return `/api/swap-route/exchanges/${id}/confirm`
+}
+
+/**
+ * @summary Tell the exchange that the deposit was sent
+ */
+export const confirmSwapRouteExchange = async (id: string,
+    swapRouteConfirmRequest: SwapRouteConfirmRequest, options?: Parameters<typeof customFetch>[1]): Promise<OkResult> => {
+
+  return customFetch<OkResult>(getConfirmSwapRouteExchangeUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(swapRouteConfirmRequest)
+  }
+);}
+
+
+
+
+
+export const getConfirmSwapRouteExchangeMutationKey = () => ['confirmSwapRouteExchange'] as const;
+
+export const getConfirmSwapRouteExchangeMutationOptions = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmSwapRouteExchange>>, TError,ConfirmSwapRouteExchangeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof confirmSwapRouteExchange>>, TError,ConfirmSwapRouteExchangeMutationVariables, TContext> => {
+
+const mutationKey = getConfirmSwapRouteExchangeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof confirmSwapRouteExchange>>, ConfirmSwapRouteExchangeMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  confirmSwapRouteExchange(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ConfirmSwapRouteExchangeMutationResult = NonNullable<Awaited<ReturnType<typeof confirmSwapRouteExchange>>>
+    export type ConfirmSwapRouteExchangeMutationBody = BodyType<SwapRouteConfirmRequest>
+    export type ConfirmSwapRouteExchangeMutationError = ErrorType<ApiError>
+    export type ConfirmSwapRouteExchangeMutationVariables = {id: string;data: BodyType<SwapRouteConfirmRequest>}
+
+    /** @summary Tell the exchange that the deposit was sent */
+export const useConfirmSwapRouteExchange = <TError = ErrorType<ApiError>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof confirmSwapRouteExchange>>, TError,ConfirmSwapRouteExchangeMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof confirmSwapRouteExchange>>,
+        TError,
+        ConfirmSwapRouteExchangeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getConfirmSwapRouteExchangeMutationOptions(options), queryClient);
     }
 

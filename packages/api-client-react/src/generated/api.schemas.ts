@@ -147,3 +147,309 @@ export interface ApiError {
   error: string;
 }
 
+export interface OkResult {
+  ok: true;
+}
+
+export type OrderKind = typeof OrderKind[keyof typeof OrderKind];
+
+
+export const OrderKind = {
+  withdraw: 'withdraw',
+  swap: 'swap',
+  createMarket: 'createMarket',
+  addLiquidity: 'addLiquidity',
+  removeLiquidity: 'removeLiquidity',
+  poolSwap: 'poolSwap',
+  claimFees: 'claimFees',
+} as const;
+
+/**
+ * The signed fields of the order. Which fields appear depends on the kind. Account and routeHash are 32-byte hex, addresses are EVM addresses, amounts, fee, nonce and deadline are decimal strings, and feeSide is 0 or 1. Every kind carries relayerFee, relayer, nonce and deadline.
+ */
+export interface OrderPayload {[key: string]: string}
+
+/**
+ * The swap route a relayer must call, bound to the order by its signed route hash
+ */
+export interface OrderRoute {
+  target: string;
+  /** @pattern ^0x([0-9a-fA-F]{2})*$ */
+  data: string;
+}
+
+/**
+ * A signed order. The order object holds the fields of the given kind. The public key is an ML-DSA-44 key (1312 bytes) and the signature is 2420 bytes, both as hex. A swap order also needs the route.
+ */
+export interface SubmitOrderRequest {
+  kind: OrderKind;
+  /** @minimum 1 */
+  chainId: number;
+  vault: string;
+  /** @pattern ^0x([0-9a-fA-F]{2})*$ */
+  publicKey: string;
+  /** @pattern ^0x([0-9a-fA-F]{2})*$ */
+  signature: string;
+  order: OrderPayload;
+  route?: OrderRoute;
+}
+
+export interface OrderRecord {
+  /** keccak256 of the signed digest */
+  id: string;
+  kind: OrderKind;
+  chainId: number;
+  vault: string;
+  account: string;
+  publicKey: string;
+  signature: string;
+  order: OrderPayload;
+  route: OrderRoute | null;
+  /** Signed relayer fee, decimal string */
+  relayerFee: string;
+  /** The amount the 1% fee cap is measured against. 0 means the vault enforces the cap. */
+  notional: string;
+  /** Unix seconds */
+  deadline: number;
+  /** Unix seconds */
+  createdAt: number;
+  /**
+     * Unverified hint reported by whoever executed the order
+     * @nullable
+     */
+  reportedTx: string | null;
+}
+
+export interface OrderList {
+  orders: OrderRecord[];
+}
+
+export interface ReportOrderTxRequest {
+  /** @pattern ^0x[0-9a-fA-F]{64}$ */
+  txHash: string;
+}
+
+export interface OrdersMirrorStatus {
+  enabled: boolean;
+}
+
+export interface Market {
+  chainId: number;
+  poolId: string;
+  vault: string;
+  token0: string;
+  symbol0: string;
+  name0: string;
+  decimals0: number;
+  token1: string;
+  symbol1: string;
+  name1: string;
+  decimals1: number;
+  /** Account id of the pool creator */
+  creator: string;
+  createdBlock: number;
+  createdTx: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
+export interface MarketList {
+  markets: Market[];
+}
+
+export interface ReportMarketRequest {
+  /** @minimum 1 */
+  chainId: number;
+  /** @pattern ^0x[0-9a-fA-F]{64}$ */
+  txHash: string;
+}
+
+export interface ReportMarketResult {
+  /** @minimum 0 */
+  saved: number;
+}
+
+export interface Relayer {
+  address: string;
+  chainIds: number[];
+  /** Unix seconds of the last accepted heartbeat */
+  lastSeen: number;
+}
+
+export interface RelayerList {
+  relayers: Relayer[];
+}
+
+export interface RelayerHeartbeatRequest {
+  address: string;
+  /**
+     * @minItems 1
+     * @maxItems 64
+     * @items.minimum 1
+     */
+  chainIds: number[];
+  /** Unix seconds, within 60 seconds of server time */
+  timestamp: number;
+  /** @pattern ^0x[0-9a-fA-F]{130}$ */
+  signature: string;
+}
+
+export interface SwapRouteStatus {
+  configured: boolean;
+}
+
+export interface SwapRouteCurrency {
+  ticker: string;
+  network: string;
+  name: string;
+  hasExtraId: boolean;
+  enabled: boolean;
+  floating: boolean;
+  /** @nullable */
+  addressPattern: string | null;
+}
+
+export interface SwapRouteCurrencies {
+  currencies: SwapRouteCurrency[];
+}
+
+/**
+ * Assets are identified by lowercase ticker and network, for example eth on base
+ */
+export interface SwapRoutePair {
+  /** @pattern ^[a-z0-9_-]{2,30}$ */
+  tickerFrom: string;
+  /** @pattern ^[a-z0-9_-]{2,30}$ */
+  networkFrom: string;
+  /** @pattern ^[a-z0-9_-]{2,30}$ */
+  tickerTo: string;
+  /** @pattern ^[a-z0-9_-]{2,30}$ */
+  networkTo: string;
+}
+
+export interface SwapRouteRange {
+  /** @nullable */
+  min: string | null;
+  /** @nullable */
+  max: string | null;
+}
+
+export interface SwapRouteEstimateRequest {
+  /** @pattern ^[a-z0-9_-]{2,30}$ */
+  tickerFrom: string;
+  /** @pattern ^[a-z0-9_-]{2,30}$ */
+  networkFrom: string;
+  /** @pattern ^[a-z0-9_-]{2,30}$ */
+  tickerTo: string;
+  /** @pattern ^[a-z0-9_-]{2,30}$ */
+  networkTo: string;
+  /**
+     * Decimal amount greater than zero
+     * @pattern ^(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,18})?$
+     */
+  amount: string;
+}
+
+export interface SwapRouteEstimate {
+  toAmount: string;
+}
+
+export interface SwapRouteExchangeRequest {
+  /** @pattern ^[a-z0-9_-]{2,30}$ */
+  tickerFrom: string;
+  /** @pattern ^[a-z0-9_-]{2,30}$ */
+  networkFrom: string;
+  /** @pattern ^[a-z0-9_-]{2,30}$ */
+  tickerTo: string;
+  /** @pattern ^[a-z0-9_-]{2,30}$ */
+  networkTo: string;
+  /**
+     * Decimal amount greater than zero
+     * @pattern ^(?:0|[1-9][0-9]{0,17})(?:\.[0-9]{1,18})?$
+     */
+  amount: string;
+  /**
+     * Payout wallet, ideally a one-time wallet
+     * @pattern ^[A-Za-z0-9]{20,100}$
+     */
+  addressTo: string;
+  /** @pattern ^[A-Za-z0-9]{20,100}$ */
+  userRefundAddress?: string;
+  /** @pattern ^[A-Za-z0-9_-]{1,64}$ */
+  extraIdTo?: string;
+  /** @pattern ^[A-Za-z0-9_-]{1,64}$ */
+  userRefundExtraId?: string;
+}
+
+export interface SwapRouteExchange {
+  id: string;
+  depositAddress: string;
+  /** @nullable */
+  payoutAddress: string | null;
+  /** @nullable */
+  fromAmount: string | null;
+  /** @nullable */
+  toAmount: string | null;
+  /** @nullable */
+  status: string | null;
+}
+
+export interface SwapRouteConfirmRequest {
+  /**
+     * Hash of the deposit transaction
+     * @pattern ^[A-Za-z0-9]{10,100}$
+     */
+  txFrom: string;
+  /** @pattern ^[A-Za-z0-9]{20,100}$ */
+  depositAddress: string;
+  /** @pattern ^[A-Za-z0-9]{20,100}$ */
+  targetAddress: string;
+}
+
+export interface SwapRouteState {
+  id: string;
+  status: string;
+  finished: boolean;
+  failed: boolean;
+  /** @nullable */
+  payinHash: string | null;
+  /** @nullable */
+  payoutHash: string | null;
+  /** @nullable */
+  amountFrom: string | null;
+  /** @nullable */
+  amountTo: string | null;
+}
+
+export type ListOrdersParams = {
+  /**
+   * Chain to list orders for
+   * @minimum 1
+   */
+  chainId: number;
+  /** Only orders for this vault address */
+  vault?: string;
+  /**
+   * Maximum number of orders, 1 to 200 (default 100)
+   * @minimum 1
+   * @maximum 200
+   */
+  limit?: number;
+};
+
+export type ListMarketsParams = {
+  /**
+   * Only markets on this chain
+   * @minimum 1
+   */
+  chainId?: number;
+};
+
+export type ListRelayersParams = {
+  /**
+   * Only relayers serving this chain
+   * @minimum 1
+   */
+  chainId?: number;
+};
+

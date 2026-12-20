@@ -138,3 +138,425 @@ export const GetZeroXQuoteResponse = zod.object({
 })
 
 
+/**
+ * Orders are public, short-lived and carry no custody. They disappear once their deadline passes. The list is sorted by relayer fee, highest first, then by age.
+ * @summary List open signed orders on a chain
+ */
+export const listOrdersQueryChainIdMin = 1;
+
+export const listOrdersQueryLimitDefault = 100;
+export const listOrdersQueryLimitMin = 1;
+export const listOrdersQueryLimitMax = 200;
+
+
+
+export const ListOrdersQueryParams = zod.object({
+  "chainId": zod.coerce.number().int().min(listOrdersQueryChainIdMin).describe('Chain to list orders for'),
+  "vault": zod.coerce.string().optional().describe('Only orders for this vault address'),
+  "limit": zod.coerce.number().int().min(listOrdersQueryLimitMin).max(listOrdersQueryLimitMax).default(listOrdersQueryLimitDefault).describe('Maximum number of orders, 1 to 200 (default 100)')
+})
+
+export const listOrdersResponseOrdersItemRouteOneDataRegExp = new RegExp('^0x([0-9a-fA-F]{2})*$');
+
+
+export const ListOrdersResponse = zod.object({
+  "orders": zod.array(zod.object({
+  "id": zod.string().describe('keccak256 of the signed digest'),
+  "kind": zod.enum(['withdraw', 'swap', 'createMarket', 'addLiquidity', 'removeLiquidity', 'poolSwap', 'claimFees']),
+  "chainId": zod.number().int(),
+  "vault": zod.string(),
+  "account": zod.string(),
+  "publicKey": zod.string(),
+  "signature": zod.string(),
+  "order": zod.record(zod.string(), zod.string()).describe('The signed fields of the order. Which fields appear depends on the kind. Account and routeHash are 32-byte hex, addresses are EVM addresses, amounts, fee, nonce and deadline are decimal strings, and feeSide is 0 or 1. Every kind carries relayerFee, relayer, nonce and deadline.'),
+  "route": zod.union([zod.object({
+  "target": zod.string(),
+  "data": zod.string().regex(listOrdersResponseOrdersItemRouteOneDataRegExp)
+}).describe('The swap route a relayer must call, bound to the order by its signed route hash'),zod.null()]),
+  "relayerFee": zod.string().describe('Signed relayer fee, decimal string'),
+  "notional": zod.string().describe('The amount the 1% fee cap is measured against. 0 means the vault enforces the cap.'),
+  "deadline": zod.number().int().describe('Unix seconds'),
+  "createdAt": zod.number().int().describe('Unix seconds'),
+  "reportedTx": zod.string().nullable().describe('Unverified hint reported by whoever executed the order')
+}))
+})
+
+
+/**
+ * The server checks the amounts, the fee cap (1% of the order), the deadline, the public key and the ML-DSA signature before it accepts the order. Anyone can then execute the order from their own wallet. The vault verifies the signature again on-chain, so the order cannot be redirected or its fee raised.
+ * @summary Post a signed order to the feed
+ */
+export const submitOrderBodyChainIdMin = 1;
+
+export const submitOrderBodyPublicKeyRegExp = new RegExp('^0x([0-9a-fA-F]{2})*$');
+export const submitOrderBodySignatureRegExp = new RegExp('^0x([0-9a-fA-F]{2})*$');
+export const submitOrderBodyRouteDataRegExp = new RegExp('^0x([0-9a-fA-F]{2})*$');
+
+
+export const SubmitOrderBody = zod.object({
+  "kind": zod.enum(['withdraw', 'swap', 'createMarket', 'addLiquidity', 'removeLiquidity', 'poolSwap', 'claimFees']),
+  "chainId": zod.number().int().min(submitOrderBodyChainIdMin),
+  "vault": zod.string(),
+  "publicKey": zod.string().regex(submitOrderBodyPublicKeyRegExp),
+  "signature": zod.string().regex(submitOrderBodySignatureRegExp),
+  "order": zod.record(zod.string(), zod.string()).describe('The signed fields of the order. Which fields appear depends on the kind. Account and routeHash are 32-byte hex, addresses are EVM addresses, amounts, fee, nonce and deadline are decimal strings, and feeSide is 0 or 1. Every kind carries relayerFee, relayer, nonce and deadline.'),
+  "route": zod.object({
+  "target": zod.string(),
+  "data": zod.string().regex(submitOrderBodyRouteDataRegExp)
+}).optional().describe('The swap route a relayer must call, bound to the order by its signed route hash')
+}).describe('A signed order. The order object holds the fields of the given kind. The public key is an ML-DSA-44 key (1312 bytes) and the signature is 2420 bytes, both as hex. A swap order also needs the route.')
+
+export const submitOrderResponseRouteOneDataRegExp = new RegExp('^0x([0-9a-fA-F]{2})*$');
+
+
+export const SubmitOrderResponse = zod.object({
+  "id": zod.string().describe('keccak256 of the signed digest'),
+  "kind": zod.enum(['withdraw', 'swap', 'createMarket', 'addLiquidity', 'removeLiquidity', 'poolSwap', 'claimFees']),
+  "chainId": zod.number().int(),
+  "vault": zod.string(),
+  "account": zod.string(),
+  "publicKey": zod.string(),
+  "signature": zod.string(),
+  "order": zod.record(zod.string(), zod.string()).describe('The signed fields of the order. Which fields appear depends on the kind. Account and routeHash are 32-byte hex, addresses are EVM addresses, amounts, fee, nonce and deadline are decimal strings, and feeSide is 0 or 1. Every kind carries relayerFee, relayer, nonce and deadline.'),
+  "route": zod.union([zod.object({
+  "target": zod.string(),
+  "data": zod.string().regex(submitOrderResponseRouteOneDataRegExp)
+}).describe('The swap route a relayer must call, bound to the order by its signed route hash'),zod.null()]),
+  "relayerFee": zod.string().describe('Signed relayer fee, decimal string'),
+  "notional": zod.string().describe('The amount the 1% fee cap is measured against. 0 means the vault enforces the cap.'),
+  "deadline": zod.number().int().describe('Unix seconds'),
+  "createdAt": zod.number().int().describe('Unix seconds'),
+  "reportedTx": zod.string().nullable().describe('Unverified hint reported by whoever executed the order')
+})
+
+
+/**
+ * @summary Read one open order
+ */
+export const GetOrderParams = zod.object({
+  "id": zod.coerce.string().describe('Order id (keccak256 of the signed digest)')
+})
+
+export const getOrderResponseRouteOneDataRegExp = new RegExp('^0x([0-9a-fA-F]{2})*$');
+
+
+export const GetOrderResponse = zod.object({
+  "id": zod.string().describe('keccak256 of the signed digest'),
+  "kind": zod.enum(['withdraw', 'swap', 'createMarket', 'addLiquidity', 'removeLiquidity', 'poolSwap', 'claimFees']),
+  "chainId": zod.number().int(),
+  "vault": zod.string(),
+  "account": zod.string(),
+  "publicKey": zod.string(),
+  "signature": zod.string(),
+  "order": zod.record(zod.string(), zod.string()).describe('The signed fields of the order. Which fields appear depends on the kind. Account and routeHash are 32-byte hex, addresses are EVM addresses, amounts, fee, nonce and deadline are decimal strings, and feeSide is 0 or 1. Every kind carries relayerFee, relayer, nonce and deadline.'),
+  "route": zod.union([zod.object({
+  "target": zod.string(),
+  "data": zod.string().regex(getOrderResponseRouteOneDataRegExp)
+}).describe('The swap route a relayer must call, bound to the order by its signed route hash'),zod.null()]),
+  "relayerFee": zod.string().describe('Signed relayer fee, decimal string'),
+  "notional": zod.string().describe('The amount the 1% fee cap is measured against. 0 means the vault enforces the cap.'),
+  "deadline": zod.number().int().describe('Unix seconds'),
+  "createdAt": zod.number().int().describe('Unix seconds'),
+  "reportedTx": zod.string().nullable().describe('Unverified hint reported by whoever executed the order')
+})
+
+
+/**
+ * The hash is an unverified hint from whoever executed the order. Clients must confirm the receipt themselves.
+ * @summary Report the transaction that executed an order
+ */
+export const ReportOrderTxParams = zod.object({
+  "id": zod.coerce.string().describe('Order id')
+})
+
+export const reportOrderTxBodyTxHashRegExp = new RegExp('^0x[0-9a-fA-F]{64}$');
+
+
+export const ReportOrderTxBody = zod.object({
+  "txHash": zod.string().regex(reportOrderTxBodyTxHashRegExp)
+})
+
+export const reportOrderTxResponseRouteOneDataRegExp = new RegExp('^0x([0-9a-fA-F]{2})*$');
+
+
+export const ReportOrderTxResponse = zod.object({
+  "id": zod.string().describe('keccak256 of the signed digest'),
+  "kind": zod.enum(['withdraw', 'swap', 'createMarket', 'addLiquidity', 'removeLiquidity', 'poolSwap', 'claimFees']),
+  "chainId": zod.number().int(),
+  "vault": zod.string(),
+  "account": zod.string(),
+  "publicKey": zod.string(),
+  "signature": zod.string(),
+  "order": zod.record(zod.string(), zod.string()).describe('The signed fields of the order. Which fields appear depends on the kind. Account and routeHash are 32-byte hex, addresses are EVM addresses, amounts, fee, nonce and deadline are decimal strings, and feeSide is 0 or 1. Every kind carries relayerFee, relayer, nonce and deadline.'),
+  "route": zod.union([zod.object({
+  "target": zod.string(),
+  "data": zod.string().regex(reportOrderTxResponseRouteOneDataRegExp)
+}).describe('The swap route a relayer must call, bound to the order by its signed route hash'),zod.null()]),
+  "relayerFee": zod.string().describe('Signed relayer fee, decimal string'),
+  "notional": zod.string().describe('The amount the 1% fee cap is measured against. 0 means the vault enforces the cap.'),
+  "deadline": zod.number().int().describe('Unix seconds'),
+  "createdAt": zod.number().int().describe('Unix seconds'),
+  "reportedTx": zod.string().nullable().describe('Unverified hint reported by whoever executed the order')
+})
+
+
+/**
+ * @summary Whether posted orders are mirrored to the Starknet ledger
+ */
+export const GetOrdersMirrorResponse = zod.object({
+  "enabled": zod.boolean()
+})
+
+
+/**
+ * Pool sizes are left out on purpose. The list shows which markets exist. Cached for 10 seconds.
+ * @summary List the markets that exist in the vault
+ */
+export const listMarketsQueryChainIdMin = 1;
+
+
+
+export const ListMarketsQueryParams = zod.object({
+  "chainId": zod.coerce.number().int().min(listMarketsQueryChainIdMin).optional().describe('Only markets on this chain')
+})
+
+export const ListMarketsResponse = zod.object({
+  "markets": zod.array(zod.object({
+  "chainId": zod.number().int(),
+  "poolId": zod.string(),
+  "vault": zod.string(),
+  "token0": zod.string(),
+  "symbol0": zod.string(),
+  "name0": zod.string(),
+  "decimals0": zod.number().int(),
+  "token1": zod.string(),
+  "symbol1": zod.string(),
+  "name1": zod.string(),
+  "decimals1": zod.number().int(),
+  "creator": zod.string().describe('Account id of the pool creator'),
+  "createdBlock": zod.number().int(),
+  "createdTx": zod.string(),
+  "createdAt": zod.number().int(),
+  "updatedAt": zod.number().int()
+}))
+})
+
+
+/**
+ * Saves the markets created in the given transaction so they show up in the list without waiting for the indexer. Returns 0 saved if the index is not enabled.
+ * @summary Ask the index to read a market-creation transaction
+ */
+export const reportMarketTxBodyChainIdMin = 1;
+
+export const reportMarketTxBodyTxHashRegExp = new RegExp('^0x[0-9a-fA-F]{64}$');
+
+
+export const ReportMarketTxBody = zod.object({
+  "chainId": zod.number().int().min(reportMarketTxBodyChainIdMin),
+  "txHash": zod.string().regex(reportMarketTxBodyTxHashRegExp)
+})
+
+export const reportMarketTxResponseSavedMin = 0;
+
+
+
+export const ReportMarketTxResponse = zod.object({
+  "saved": zod.number().int().min(reportMarketTxResponseSavedMin)
+})
+
+
+/**
+ * A relayer is listed while its last signed heartbeat is less than 60 seconds old. Online does not prove the relayer wallet has gas.
+ * @summary List the relayers that are online right now
+ */
+export const listRelayersQueryChainIdMin = 1;
+
+
+
+export const ListRelayersQueryParams = zod.object({
+  "chainId": zod.coerce.number().int().min(listRelayersQueryChainIdMin).optional().describe('Only relayers serving this chain')
+})
+
+export const ListRelayersResponse = zod.object({
+  "relayers": zod.array(zod.object({
+  "address": zod.string(),
+  "chainIds": zod.array(zod.number().int()),
+  "lastSeen": zod.number().int().describe('Unix seconds of the last accepted heartbeat')
+}))
+})
+
+
+/**
+ * The relayer signs a timestamped message with its own key (EIP-191 personal sign). The text is "Nullpools relayer heartbeat", then the lowercase address, the sorted chain ids and the time, one per line as address, chains and time.
+ * @summary Announce that a relayer is online
+ */
+export const relayerHeartbeatBodyChainIdsItemMin = 1;
+
+export const relayerHeartbeatBodyChainIdsMin = 1;
+export const relayerHeartbeatBodyChainIdsMax = 64;
+
+export const relayerHeartbeatBodySignatureRegExp = new RegExp('^0x[0-9a-fA-F]{130}$');
+
+
+export const RelayerHeartbeatBody = zod.object({
+  "address": zod.string(),
+  "chainIds": zod.array(zod.number().int().min(relayerHeartbeatBodyChainIdsItemMin)).min(relayerHeartbeatBodyChainIdsMin).max(relayerHeartbeatBodyChainIdsMax),
+  "timestamp": zod.number().int().describe('Unix seconds, within 60 seconds of server time'),
+  "signature": zod.string().regex(relayerHeartbeatBodySignatureRegExp)
+})
+
+export const RelayerHeartbeatResponse = zod.object({
+  "ok": zod.literal(true)
+})
+
+
+/**
+ * @summary Whether the private route is configured on this server
+ */
+export const GetSwapRouteStatusResponse = zod.object({
+  "configured": zod.boolean()
+})
+
+
+/**
+ * Cached on the server for 10 minutes.
+ * @summary Assets the private route can swap
+ */
+export const ListSwapRouteCurrenciesResponse = zod.object({
+  "currencies": zod.array(zod.object({
+  "ticker": zod.string(),
+  "network": zod.string(),
+  "name": zod.string(),
+  "hasExtraId": zod.boolean(),
+  "enabled": zod.boolean(),
+  "floating": zod.boolean(),
+  "addressPattern": zod.string().nullable()
+}))
+})
+
+
+/**
+ * @summary Minimum and maximum amount for a pair
+ */
+export const getSwapRouteRangeBodyTickerFromRegExp = new RegExp('^[a-z0-9_-]{2,30}$');
+export const getSwapRouteRangeBodyNetworkFromRegExp = new RegExp('^[a-z0-9_-]{2,30}$');
+export const getSwapRouteRangeBodyTickerToRegExp = new RegExp('^[a-z0-9_-]{2,30}$');
+export const getSwapRouteRangeBodyNetworkToRegExp = new RegExp('^[a-z0-9_-]{2,30}$');
+
+
+export const GetSwapRouteRangeBody = zod.object({
+  "tickerFrom": zod.string().regex(getSwapRouteRangeBodyTickerFromRegExp),
+  "networkFrom": zod.string().regex(getSwapRouteRangeBodyNetworkFromRegExp),
+  "tickerTo": zod.string().regex(getSwapRouteRangeBodyTickerToRegExp),
+  "networkTo": zod.string().regex(getSwapRouteRangeBodyNetworkToRegExp)
+}).describe('Assets are identified by lowercase ticker and network, for example eth on base')
+
+export const GetSwapRouteRangeResponse = zod.object({
+  "min": zod.string().nullable(),
+  "max": zod.string().nullable()
+})
+
+
+/**
+ * @summary Estimate the amount received for a pair and amount
+ */
+export const getSwapRouteEstimateBodyTickerFromRegExp = new RegExp('^[a-z0-9_-]{2,30}$');
+export const getSwapRouteEstimateBodyNetworkFromRegExp = new RegExp('^[a-z0-9_-]{2,30}$');
+export const getSwapRouteEstimateBodyTickerToRegExp = new RegExp('^[a-z0-9_-]{2,30}$');
+export const getSwapRouteEstimateBodyNetworkToRegExp = new RegExp('^[a-z0-9_-]{2,30}$');
+export const getSwapRouteEstimateBodyAmountRegExp = new RegExp('^(?:0|[1-9][0-9]{0,17})(?:\\.[0-9]{1,18})?$');
+
+
+export const GetSwapRouteEstimateBody = zod.object({
+  "tickerFrom": zod.string().regex(getSwapRouteEstimateBodyTickerFromRegExp),
+  "networkFrom": zod.string().regex(getSwapRouteEstimateBodyNetworkFromRegExp),
+  "tickerTo": zod.string().regex(getSwapRouteEstimateBodyTickerToRegExp),
+  "networkTo": zod.string().regex(getSwapRouteEstimateBodyNetworkToRegExp),
+  "amount": zod.string().regex(getSwapRouteEstimateBodyAmountRegExp).describe('Decimal amount greater than zero')
+})
+
+export const GetSwapRouteEstimateResponse = zod.object({
+  "toAmount": zod.string()
+})
+
+
+/**
+ * Payout addresses are one-time wallets. The server forwards no client IP and stores nothing about the request.
+ * @summary Create a private-route exchange
+ */
+export const createSwapRouteExchangeBodyTickerFromRegExp = new RegExp('^[a-z0-9_-]{2,30}$');
+export const createSwapRouteExchangeBodyNetworkFromRegExp = new RegExp('^[a-z0-9_-]{2,30}$');
+export const createSwapRouteExchangeBodyTickerToRegExp = new RegExp('^[a-z0-9_-]{2,30}$');
+export const createSwapRouteExchangeBodyNetworkToRegExp = new RegExp('^[a-z0-9_-]{2,30}$');
+export const createSwapRouteExchangeBodyAmountRegExp = new RegExp('^(?:0|[1-9][0-9]{0,17})(?:\\.[0-9]{1,18})?$');
+export const createSwapRouteExchangeBodyAddressToRegExp = new RegExp('^[A-Za-z0-9]{20,100}$');
+export const createSwapRouteExchangeBodyUserRefundAddressRegExp = new RegExp('^[A-Za-z0-9]{20,100}$');
+export const createSwapRouteExchangeBodyExtraIdToRegExp = new RegExp('^[A-Za-z0-9_-]{1,64}$');
+export const createSwapRouteExchangeBodyUserRefundExtraIdRegExp = new RegExp('^[A-Za-z0-9_-]{1,64}$');
+
+
+export const CreateSwapRouteExchangeBody = zod.object({
+  "tickerFrom": zod.string().regex(createSwapRouteExchangeBodyTickerFromRegExp),
+  "networkFrom": zod.string().regex(createSwapRouteExchangeBodyNetworkFromRegExp),
+  "tickerTo": zod.string().regex(createSwapRouteExchangeBodyTickerToRegExp),
+  "networkTo": zod.string().regex(createSwapRouteExchangeBodyNetworkToRegExp),
+  "amount": zod.string().regex(createSwapRouteExchangeBodyAmountRegExp).describe('Decimal amount greater than zero'),
+  "addressTo": zod.string().regex(createSwapRouteExchangeBodyAddressToRegExp).describe('Payout wallet, ideally a one-time wallet'),
+  "userRefundAddress": zod.string().regex(createSwapRouteExchangeBodyUserRefundAddressRegExp).optional(),
+  "extraIdTo": zod.string().regex(createSwapRouteExchangeBodyExtraIdToRegExp).optional(),
+  "userRefundExtraId": zod.string().regex(createSwapRouteExchangeBodyUserRefundExtraIdRegExp).optional()
+})
+
+export const CreateSwapRouteExchangeResponse = zod.object({
+  "id": zod.string(),
+  "depositAddress": zod.string(),
+  "payoutAddress": zod.string().nullable(),
+  "fromAmount": zod.string().nullable(),
+  "toAmount": zod.string().nullable(),
+  "status": zod.string().nullable()
+})
+
+
+/**
+ * Never cached.
+ * @summary Read the state of a private-route exchange
+ */
+export const GetSwapRouteExchangeParams = zod.object({
+  "id": zod.coerce.string().describe('Exchange id')
+})
+
+export const GetSwapRouteExchangeResponse = zod.object({
+  "id": zod.string(),
+  "status": zod.string(),
+  "finished": zod.boolean(),
+  "failed": zod.boolean(),
+  "payinHash": zod.string().nullable(),
+  "payoutHash": zod.string().nullable(),
+  "amountFrom": zod.string().nullable(),
+  "amountTo": zod.string().nullable()
+})
+
+
+/**
+ * @summary Tell the exchange that the deposit was sent
+ */
+export const ConfirmSwapRouteExchangeParams = zod.object({
+  "id": zod.coerce.string().describe('Exchange id')
+})
+
+export const confirmSwapRouteExchangeBodyTxFromRegExp = new RegExp('^[A-Za-z0-9]{10,100}$');
+export const confirmSwapRouteExchangeBodyDepositAddressRegExp = new RegExp('^[A-Za-z0-9]{20,100}$');
+export const confirmSwapRouteExchangeBodyTargetAddressRegExp = new RegExp('^[A-Za-z0-9]{20,100}$');
+
+
+export const ConfirmSwapRouteExchangeBody = zod.object({
+  "txFrom": zod.string().regex(confirmSwapRouteExchangeBodyTxFromRegExp).describe('Hash of the deposit transaction'),
+  "depositAddress": zod.string().regex(confirmSwapRouteExchangeBodyDepositAddressRegExp),
+  "targetAddress": zod.string().regex(confirmSwapRouteExchangeBodyTargetAddressRegExp)
+})
+
+export const ConfirmSwapRouteExchangeResponse = zod.object({
+  "ok": zod.literal(true)
+})
+
+
